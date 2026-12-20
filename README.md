@@ -4,6 +4,31 @@
 
 ---
 
+## Test APK Download & Current Playability Status
+
+| Field | Value |
+| --- | --- |
+| File in File Explorer | `ANIMAL_BATTLE_ONLINE_TEST.apk` (root directory, gitignored) |
+| Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
+| Package Name | `com.aistudio.animalbattle.kxmpzq` |
+| File Size | ~46 MB |
+| SHA-256 | `8f6767d86333f7610f2bc82a93caa495e4bba55153362b2dd4bec747ab892d43` |
+| Built From | Latest source including `Theme.Material.NoActionBar` & `MainActivity.onCreate()` startup crash fix |
+
+### Install on Android Device
+1. Download `ANIMAL_BATTLE_ONLINE_TEST.apk` from the project file explorer.
+2. Enable **Install unknown apps** for your file manager/browser on Android.
+3. Install and launch **Animal Battle Online**. *(If an older build is already installed with a different signing key, uninstall it first.)*
+
+### What You Can Play Right Now
+- **After Google Sign-In:** Home Hub, Fighter Select (all 10 fighters), **VS AI**, **Training Mode**, all 6 Living 2.5D arenas, joystick/A-B-C-D controls, Super Power VFX, and Ranks/Profile UI.
+- **Not yet live (requires owner deploy approval):** Updated Phase 3C `firestore.rules` and Cloud Functions (`functions-animal-battle`) have **not** been deployed to live Firebase yet, so full online PvP/matchmaking backend features depend on those live deployments.
+- **Verification note:** Unit tests pass (`MainActivityStartupTest`, `Phase1APrivateRoomFlowTest`, Cloud Functions `11/11`, Firestore rules `5/5`), but live device/emulator gameplay has not yet been tested inside this container.
+
+*Note: `*.apk` is excluded by `.gitignore` so large binaries are not committed to Git. Once connected to GitHub, `.github/workflows/ci.yml` and `.github/workflows/auto-deploy-pages.yml` automatically build fresh APKs on every push.*
+
+---
+
 ## Repository Structure
 
 | Path | Description |
