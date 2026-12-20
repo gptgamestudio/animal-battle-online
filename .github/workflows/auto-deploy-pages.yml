@@ -1,0 +1,220 @@
+name: Auto-Build & Deploy to GitHub Pages
+
+# Builds and publishes the latest debug APK + static build dashboard to GitHub Pages
+# on every push to `main` (and manual runs).
+#
+# SETUP REQUIRED (one-time in GitHub):
+#   Repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions"
+#
+# PRIVACY NOTE:
+#   On GitHub Free, GitHub Pages sites are publicly accessible even for private repos.
+#   Do NOT bake secret credentials into this workflow. If you want APK builds kept
+#   private, disable this workflow and download APKs from GitHub Actions Artifacts (ci.yml).
+#
+# FIREBASE SAFETY:
+#   This workflow NEVER deploys to Firebase, NEVER publishes Firestore rules,
+#   and NEVER modifies billing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-pages:
+    name: Test, Build APK & Package GitHub Pages Site
+    runs-on: ubuntu-latest
+    env:
+      # Optional: leave unset to keep Firebase client config out of public debug builds.
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages and resolve public base URL
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Validate Gradle wrapper checksum
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: functions-animal-battle/package-lock.json
+
+      - name: Test and build Cloud Functions
+        working-directory: functions-animal-battle
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Decode google-services.json (if configured)
+        if: env.GOOGLE_SERVICES_JSON_BASE64 != ''
+        shell: bash
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+
+      - name: Ensure ephemeral debug keystore exists for CI build
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "CREATED_EPHEMERAL_DEBUG_KEYSTORE=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run combat-core and Android tests
+        run: |
+          ./gradlew :combat-core:test --no-daemon --stacktrace
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build Android debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Package GitHub Pages download site
+        shell: bash
+        run: |
+          mkdir -p _site
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          APK_NAME="animal-battle-online-debug.apk"
+          cp "$APK_SRC" "_site/$APK_NAME"
+          (cd _site && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          APK_SHA=$(awk '{print $1}' "_site/$APK_NAME.sha256")
+          APK_SIZE=$(du -h "_site/$APK_NAME" | awk '{print $1}')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_TIME=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          BUILD_DATE=$(date -u +"%Y-%m-%d")
+          BASE_URL="${{ steps.pages.outputs.base_url }}"
+          BASE_URL="${BASE_URL%/}"
+
+          if [ -f app-ads.txt ]; then
+            cp app-ads.txt _site/app-ads.txt
+          fi
+
+          cat > _site/robots.txt <<EOF
+          User-agent: *
+          Allow: /
+          Sitemap: ${BASE_URL}/sitemap.xml
+          EOF
+
+          cat > _site/sitemap.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            <url>
+              <loc>${BASE_URL}/</loc>
+              <lastmod>${BUILD_DATE}</lastmod>
+              <changefreq>daily</changefreq>
+              <priority>1.0</priority>
+            </url>
+          </urlset>
+          EOF
+
+          cat > _site/build-info.json <<EOF
+          {
+            "app": "Animal Battle Online",
+            "buildType": "debug",
+            "branch": "${GITHUB_REF_NAME}",
+            "commit": "${GITHUB_SHA}",
+            "builtAtUtc": "${BUILD_TIME}",
+            "apkFile": "${APK_NAME}",
+            "apkSize": "${APK_SIZE}",
+            "sha256": "${APK_SHA}",
+            "runId": "${GITHUB_RUN_ID}"
+          }
+          EOF
+
+          cat > _site/index.html <<EOF
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <title>Animal Battle Online — Auto Builds</title>
+            <style>
+              body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0B0E14; color: #F8FAFC; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+              .card { max-width: 560px; width: 100%; background: #141923; border: 1px solid #2D374D; border-radius: 16px; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+              h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 0.5px; color: #FFB300; }
+              p.sub { margin: 0 0 20px; color: #94A3B8; font-size: 14px; }
+              .meta { background: #1D2433; border: 1px solid #2D374D; border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.7; word-break: break-all; margin-bottom: 20px; }
+              .btn { display: inline-block; background: #FFB300; color: #0B0E14; font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 10px; margin-right: 10px; margin-bottom: 8px; }
+              .btn.secondary { background: #1D2433; color: #F8FAFC; border: 1px solid #2D374D; font-weight: 600; }
+              .note { margin-top: 16px; font-size: 12px; color: #94A3B8; }
+            </style>
+          </head>
+          <body>
+            <main class="card">
+              <h1>ANIMAL BATTLE ONLINE</h1>
+              <p class="sub">Latest automated CI debug build deployed via GitHub Pages</p>
+              <div class="meta">
+                <div><strong>Branch:</strong> ${GITHUB_REF_NAME}</div>
+                <div><strong>Commit:</strong> <code>${SHORT_SHA}</code></div>
+                <div><strong>Built:</strong> ${BUILD_TIME}</div>
+                <div><strong>Size:</strong> ${APK_SIZE}</div>
+                <div><strong>SHA-256:</strong> <code>${APK_SHA}</code></div>
+              </div>
+              <a class="btn" href="./${APK_NAME}" download>Download Debug APK</a>
+              <a class="btn secondary" href="./${APK_NAME}.sha256">SHA-256</a>
+              <a class="btn secondary" href="./build-info.json">build-info.json</a>
+              <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
+              <a class="btn secondary" href="./app-ads.txt">app-ads.txt</a>
+              <p class="note">Debug build only (unsigned for Play Store). Tests passed before publishing.</p>
+            </main>
+          </body>
+          </html>
+          EOF
+
+      - name: Clean up decoded google-services.json and ephemeral debug keystore
+        if: always()
+        shell: bash
+        run: |
+          rm -f app/google-services.json
+          if [ "${CREATED_EPHEMERAL_DEBUG_KEYSTORE:-0}" = "1" ]; then
+            rm -f debug.keystore
+          fi
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    needs: build-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

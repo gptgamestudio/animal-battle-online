@@ -1,0 +1,124 @@
+# Animal Battle Online
+
+2.5D armored animal fighting game built with **Kotlin / Jetpack Compose**, a pure Kotlin `:combat-core` module, **Firebase Cloud Functions (Node.js 22 / TypeScript)**, and **Cloud Firestore**.
+
+---
+
+## Repository Structure
+
+| Path | Description |
+| --- | --- |
+| `app/` | Android app module (`com.aistudio.animalbattle.kxmpzq`) |
+| `combat-core/` | Pure Kotlin combat engine and deterministic unit tests |
+| `functions-animal-battle/` | Isolated 2nd Gen Cloud Functions (`codebase: animal-battle`) |
+| `firestore.rules` | Firestore security rules (scoped to Animal Battle Online DB) |
+| `firestore.indexes.json` | Firestore composite indexes |
+| `firestore.test.js` | Local Firestore emulator rules unit tests |
+| `app-ads.txt` | Authorized digital sellers file for Google AdMob verification |
+| `.github/workflows/` | Automated CI, GitHub Pages auto-build portal, release, and manual Firebase deploy templates |
+
+---
+
+## Google AdMob `app-ads.txt` Setup
+
+This project uses the verified publisher ID `pub-9786472984542330` (matching the existing `gptgamestudio/app-ads` repository and `app/build.gradle.kts`).
+
+### Exact `app-ads.txt` Entry
+
+```text
+google.com, pub-9786472984542330, DIRECT, f08c47fec0942fa0
+```
+
+### Existing Repository Reference
+
+- Existing file: `https://github.com/gptgamestudio/app-ads/blob/main/app-ads.txt`
+- Local copy included in this repo: [`app-ads.txt`](./app-ads.txt)
+
+### Important Root-Domain Rule for AdMob Crawlers
+
+Google AdMob crawls `app-ads.txt` at the **root domain** of the Developer Website URL listed in your Google Play Console store listing:
+
+- **Correct (user site root):** `https://gptgamestudio.github.io/app-ads.txt`  
+  *(Host `app-ads.txt` in a repository named **`gptgamestudio.github.io`** with GitHub Pages enabled, OR attach a custom domain root such as `https://yourdomain.com/app-ads.txt`.)*
+- **Note for project repos:** A project subpath URL like `https://gptgamestudio.github.io/app-ads/app-ads.txt` or `https://gptgamestudio.github.io/animal-battle-online/app-ads.txt` may **not** be crawled by AdMob because IAB `app-ads.txt` checks the domain root. Keep the Play Store Developer Website URL pointing to `https://gptgamestudio.github.io/` (or your custom domain) and place `app-ads.txt` at its root.
+
+### Verify `app-ads.txt`
+
+1. Open `https://<your-developer-domain>/app-ads.txt` in a browser — confirm it returns HTTP `200` and displays the exact line above as plain text.
+2. In **Google Play Console** → **Store presence → Store settings**, set **Website** to `https://<your-developer-domain>`.
+3. In **Google AdMob** → **Apps → View all apps → app-ads.txt**, wait up to **24 hours** (or trigger re-check) for status **Authorized / Verified**.
+
+---
+
+## Google Search Console & Sitemap Setup
+
+When **GitHub Pages** is enabled (**Repository Settings → Pages → Build and deployment → Source: GitHub Actions**), `.github/workflows/auto-deploy-pages.yml` automatically publishes:
+
+- `index.html` — Build & download portal for the latest debug APK
+- `app-ads.txt` — Copied from the repo root
+- `robots.txt` — Points Googlebot directly to the live `sitemap.xml` URL
+- `sitemap.xml` — Generated dynamically using your real GitHub Pages `base_url`
+- `build-info.json` — Build metadata (branch, commit SHA, timestamp, APK SHA-256)
+
+### Example `sitemap.xml` (for a root site such as `https://gptgamestudio.github.io/`)
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://gptgamestudio.github.io/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://gptgamestudio.github.io/animal-battle-online/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>
+```
+
+### Example `robots.txt`
+
+```text
+User-agent: *
+Allow: /
+Sitemap: https://gptgamestudio.github.io/sitemap.xml
+```
+
+### Submit Sitemap in Google Search Console
+
+1. Go to [Google Search Console](https://search.google.com/search-console).
+2. Click **Add property** and choose **URL prefix** (e.g., `https://gptgamestudio.github.io/animal-battle-online/` or `https://gptgamestudio.github.io/`) or **Domain** (if using a custom domain).
+3. Verify ownership using **HTML file**, **HTML meta tag** (inside `index.html` `<head>`), or **DNS TXT record**.
+4. Open **Indexing → Sitemaps**, enter `sitemap.xml`, and click **Submit**.
+5. Confirm status shows **Success** and inspect your homepage URL to request indexing.
+
+> **Important:** Do **not** submit a URL containing `google-services.json`, secrets, or private builds. On GitHub Free, GitHub Pages sites are **publicly accessible** even if the repository is private.
+
+---
+
+## Automated CI/CD Workflows
+
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | Push (`main`, `feat/**`, `feature/**`, `fix/**`), PR to `main`, manual | Validates Gradle wrapper, runs `:combat-core:test`, `:app:testDebugUnitTest`, Functions lint/build/unit tests, Firestore rules emulator tests, builds debug APK + SHA-256, and uploads APK & `lib/` artifacts. |
+| `.github/workflows/auto-deploy-pages.yml` | Push to `main`, manual | Runs tests, builds debug APK, generates `index.html`, `sitemap.xml`, `robots.txt`, copies `app-ads.txt`, and deploys to GitHub Pages. |
+| `.github/workflows/release.yml` | Tag `v*.*.*` or manual | Runs full test gate first, builds signed release APK using GitHub Environment `release` secrets, and publishes to GitHub Releases. |
+| `.github/workflows/deploy-firebase-rules.yml` | Manual only (`workflow_dispatch`) | Protected template requiring `firebase-production` approval and exact target DB ID confirmation. |
+| `.github/workflows/deploy-firebase-functions.yml` | Manual only (`workflow_dispatch`) | Protected template requiring `firebase-production` approval and confirmation phrase; deploys only `functions:animal-battle`. |
+
+---
+
+## Security & Secrets Policy
+
+Never commit:
+- Keystores (`debug.keystore`, `debug.keystore.base64`, `*.jks`, `*.keystore`)
+- Service account keys (`*firebase-adminsdk*.json`, `*service-account*.json`)
+- Environment secrets (`.env`, API tokens, passwords)
+- Firebase client config containing sibling app entries (`app/google-services.json`)
+
+Provide optional/release credentials strictly via **GitHub Actions Secrets & Environments**:
+- `GOOGLE_SERVICES_JSON_BASE64` (optional CI/release secret)
+- `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` (`release` environment; keystore alias must be `upload`)
+- `FIREBASE_SERVICE_ACCOUNT_JSON` (`firebase-production` environment, manual-only deploys)

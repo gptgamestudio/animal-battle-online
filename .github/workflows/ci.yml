@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "feat/**", "feature/**", "fix/**"]
   workflow_dispatch:
 
 permissions:
@@ -56,18 +56,45 @@ jobs:
       - name: Run Android unit & Robolectric tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Build Android debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Ensure ephemeral debug keystore exists for CI build
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "CREATED_EPHEMERAL_DEBUG_KEYSTORE=1" >> "$GITHUB_ENV"
+          fi
 
-      - name: Clean up decoded google-services.json
+      - name: Build Android debug APK and checksum
+        shell: bash
+        run: |
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/app-debug.apk.sha256
+          cat app/build/outputs/apk/debug/app-debug.apk.sha256
+
+      - name: Clean up decoded google-services.json and ephemeral debug keystore
         if: always()
-        run: rm -f app/google-services.json
+        shell: bash
+        run: |
+          rm -f app/google-services.json
+          if [ "${CREATED_EPHEMERAL_DEBUG_KEYSTORE:-0}" = "1" ]; then
+            rm -f debug.keystore
+          fi
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: animal-battle-online-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -99,6 +126,14 @@ jobs:
 
       - name: Run backend unit tests
         run: npm test
+
+      - name: Upload compiled Cloud Functions build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-battle-online-functions-dist
+          path: functions-animal-battle/lib/
+          if-no-files-found: error
+          retention-days: 14
 
   firestore-rules-ci:
     name: Firestore Rules Emulator Tests
