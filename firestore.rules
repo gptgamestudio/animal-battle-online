@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidArenaX(val) {
+      return val is number && val >= 70 && val <= 930;
+    }
+
+    function isValidArenaY(val) {
+      return val is number && val >= 0 && val <= 1200;
+    }
+
+    function isValidActionState(val) {
+      return val is string && val in [
+        'IDLE', 'WALK_FORWARD', 'WALK_BACK', 'RUN_DASH',
+        'JUMP', 'JUMP_ATTACK', 'NORMAL_ATTACK', 'HEAVY_ATTACK',
+        'SKILL_1', 'SKILL_2', 'BLOCK', 'DODGE',
+        'SPECIAL_ATTACK', 'FINISHER', 'HIT_STUN', 'KNOCKDOWN',
+        'VICTORY', 'DEFEAT'
+      ];
+    }
+
+    function isValidMatchP1SlotFields(data) {
+      return (!('p1Action' in data) || isValidActionState(data.p1Action)) &&
+             (!('p1X' in data) || isValidArenaX(data.p1X)) &&
+             (!('p1Y' in data) || isValidArenaY(data.p1Y)) &&
+             (!('p1Hp' in data) || (data.p1Hp is int && data.p1Hp >= 0 && data.p1Hp <= 2210)) &&
+             (!('p1Super' in data) || (data.p1Super is int && data.p1Super >= 0 && data.p1Super <= 100)) &&
+             (!('p1LastSeenAt' in data) || (data.p1LastSeenAt is timestamp && data.p1LastSeenAt <= request.time));
+    }
+
+    function isValidMatchP2SlotFields(data) {
+      return (!('p2Action' in data) || isValidActionState(data.p2Action)) &&
+             (!('p2X' in data) || isValidArenaX(data.p2X)) &&
+             (!('p2Y' in data) || isValidArenaY(data.p2Y)) &&
+             (!('p2Hp' in data) || (data.p2Hp is int && data.p2Hp >= 0 && data.p2Hp <= 2210)) &&
+             (!('p2Super' in data) || (data.p2Super is int && data.p2Super >= 0 && data.p2Super <= 100)) &&
+             (!('p2LastSeenAt' in data) || (data.p2LastSeenAt is timestamp && data.p2LastSeenAt <= request.time));
+    }
+
+    function canUpdateActiveSlotAsP1(req, cur) {
+      return req.diff(cur).affectedKeys().hasOnly([
+               'p1Seq', 'p1Action', 'p1X', 'p1Y', 'p1Hp', 'p1Super',
+               'p1LastSeenAt', 'updatedAt'
+             ]) &&
+             ('updatedAt' in req) && req.updatedAt is timestamp && req.updatedAt == request.time &&
+             (!('p1LastSeenAt' in req.diff(cur).affectedKeys()) || (('p1LastSeenAt' in req) && req.p1LastSeenAt == request.time)) &&
+             (!cur.get('enforceEpochInSync', false) || (('p1Epoch' in cur) && ('p1Epoch' in req) && req.p1Epoch is int && req.p1Epoch == cur.p1Epoch)) &&
+             ('p1Seq' in cur) && ('p1Seq' in req) &&
+             req.p1Seq is int && req.p1Seq >= cur.p1Seq && req.p1Seq <= cur.p1Seq + 900 &&
+             (
+               req.p1Seq > cur.p1Seq ||
+               (
+                 req.get('p1Action', 'IDLE') == cur.get('p1Action', 'IDLE') &&
+                 req.get('p1X', 220) == cur.get('p1X', 220) &&
+                 req.get('p1Y', 0) == cur.get('p1Y', 0) &&
+                 req.p1Hp == cur.p1Hp &&
+                 req.get('p1Super', 0) == cur.get('p1Super', 0)
+               )
+             ) &&
+             ('p1Hp' in cur) && ('p1Hp' in req) &&
+             req.p1Hp is int && req.p1Hp >= 0 && req.p1Hp <= cur.get('p1MaxHp', 2210) && req.p1Hp <= cur.p1Hp &&
+             isValidMatchP1SlotFields(req);
+    }
+
+    function canUpdateActiveSlotAsP2(req, cur) {
+      return req.diff(cur).affectedKeys().hasOnly([
+               'p2Seq', 'p2Action', 'p2X', 'p2Y', 'p2Hp', 'p2Super',
+               'p2LastSeenAt', 'updatedAt'
+             ]) &&
+             ('updatedAt' in req) && req.updatedAt is timestamp && req.updatedAt == request.time &&
+             (!('p2LastSeenAt' in req.diff(cur).affectedKeys()) || (('p2LastSeenAt' in req) && req.p2LastSeenAt == request.time)) &&
+             (!cur.get('enforceEpochInSync', false) || (('p2Epoch' in cur) && ('p2Epoch' in req) && req.p2Epoch is int && req.p2Epoch == cur.p2Epoch)) &&
+             ('p2Seq' in cur) && ('p2Seq' in req) &&
+             req.p2Seq is int && req.p2Seq >= cur.p2Seq && req.p2Seq <= cur.p2Seq + 900 &&
+             (
+               req.p2Seq > cur.p2Seq ||
+               (
+                 req.get('p2Action', 'IDLE') == cur.get('p2Action', 'IDLE') &&
+                 req.get('p2X', 780) == cur.get('p2X', 780) &&
+                 req.get('p2Y', 0) == cur.get('p2Y', 0) &&
+                 req.p2Hp == cur.p2Hp &&
+                 req.get('p2Super', 0) == cur.get('p2Super', 0)
+               )
+             ) &&
+             ('p2Hp' in cur) && ('p2Hp' in req) &&
+             req.p2Hp is int && req.p2Hp >= 0 && req.p2Hp <= cur.get('p2MaxHp', 2210) && req.p2Hp <= cur.p2Hp &&
+             isValidMatchP2SlotFields(req);
+    }
+
+    // 1. User Profiles (R2: reads by owner only; all writes server-exclusive via Cloud Functions)
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create, update, delete: if false;
+
+      // 2. Per-user Battle History subcollection (reads by owner only; writes server-exclusive)
+      match /battles/{battleId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(battleId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create, update, delete: if false;
+      }
+    }
+
+    // 3. Online Player Presence (non-authoritative online/offline availability update only)
+    match /presence/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+                    (existing().lobbyVisible == true || request.auth.uid == userId);
+      allow list: if isSignedIn() && resource.data.lobbyVisible == true;
+
+      allow create: if false;
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       (!('userId' in existing()) || existing().userId == request.auth.uid) &&
+                       existing().get('status', 'online') in ['online', 'offline', 'in_battle'] &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lobbyVisible', 'updatedAt']) &&
+                       ('status' in incoming()) && incoming().status in ['online', 'offline'] &&
+                       ('lobbyVisible' in incoming()) && incoming().lobbyVisible == (incoming().status != 'offline') &&
+                       ('updatedAt' in incoming()) && incoming().updatedAt == request.time &&
+                       (
+                         existing().status != 'in_battle' ||
+                         !('currentMatchId' in existing()) ||
+                         existing().currentMatchId == null ||
+                         !exists(/databases/$(database)/documents/matches/$(existing().currentMatchId)) ||
+                         get(/databases/$(database)/documents/matches/$(existing().currentMatchId)).data.status in ['finished', 'abandoned']
+                       );
+      allow delete: if false;
+    }
+
+    // 4. Direct 1v1 Challenge Invitations (R2: create/update server-exclusive; accepted invites retained as audit trail)
+    match /invites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) &&
+                    (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+      allow create, update: if false;
+      allow delete: if isSignedIn() && isValidId(inviteId) &&
+                       (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid) &&
+                       existing().get('status', 'pending') in ['pending', 'declined', 'expired'];
+    }
+
+    // 5. Strictly 2-Player 1v1 Online Matches (R2: server creates/transitions/settles; client relays slot frames only)
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) &&
+                    (
+                      request.auth.uid in existing().memberUids ||
+                      (
+                        existing().status == 'waiting' &&
+                        existing().mode in ['ranked', 'casual']
+                      )
+                    );
+
+      allow list: if isSignedIn() &&
+                     (
+                       request.auth.uid in resource.data.memberUids ||
+                       (
+                         resource.data.status == 'waiting' &&
+                         resource.data.mode in ['ranked', 'casual']
+                       )
+                     );
+
+      allow create: if false;
+      allow update: if isSignedIn() &&
+                       isValidId(matchId) &&
+                       ('status' in existing()) && existing().status == 'active' &&
+                       ('memberUids' in existing()) && existing().memberUids is list &&
+                       existing().memberUids.size() == 2 &&
+                       request.auth.uid in existing().memberUids &&
+                       ('player1Uid' in existing()) && ('player2Uid' in existing()) &&
+                       existing().player1Uid != existing().player2Uid &&
+                       (
+                         request.auth.uid == existing().player1Uid
+                           ? canUpdateActiveSlotAsP1(incoming(), existing())
+                           : (
+                               request.auth.uid == existing().player2Uid &&
+                               canUpdateActiveSlotAsP2(incoming(), existing())
+                             )
+                       );
+      allow delete: if false;
+    }
+
+    // 6. Ranked Global Leaderboard (R2: read-only to signed-in players; writes server-exclusive)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.rankPoints >= 0;
+      allow create, update, delete: if false;
+    }
+
+    // 7. Server-Exclusive Security & Moderation Collections (Explicit Default-Deny)
+    match /privateRoomLookup/{codeHash} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{uid} {
+      allow read, write: if false;
+    }
+
+    match /pairCooldowns/{pairId} {
+      allow read, write: if false;
+    }
+
+    match /anticheatFlags/{flagId} {
+      allow read, write: if false;
+    }
+
+    match /userRestrictions/{uid} {
+      allow read, write: if false;
+    }
+  }
+}

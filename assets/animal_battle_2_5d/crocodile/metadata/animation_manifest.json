@@ -1,0 +1,311 @@
+{
+  "fighterId": "CROCODILE",
+  "assetKey": "crocodile",
+  "title": "The Death Roll",
+  "artStyle": "2.5D ornate armored animal warrior",
+  "referencePoster": "public/assets/aistudio/ABO_10_Fighter_Lineup_Poster_c091a10d.png",
+  "rendererSpec": {
+    "cellSizePx": 256,
+    "baselineFractionY": 0.9140625,
+    "baselinePxY": 234,
+    "facingDefault": "RIGHT",
+    "colorFormat": "PNG32 sRGBA 8-bit",
+    "androidSpriteCacheSupported": false,
+    "newAssetsIntegratedInArena": false
+  },
+  "palette": {
+    "primary": "#16A34A",
+    "secondary": "#CA8A04",
+    "accent": "#4ADE80"
+  },
+  "abilities": [
+    "Razor Tail",
+    "Death Roll",
+    "Ambush Bite",
+    "Armored Counter",
+    "Abyssal Death Spiral"
+  ],
+  "assets": {
+    "masterArtwork": "artwork/crocodile_master.png",
+    "portrait256": "artwork/crocodile_portrait.png",
+    "baseCell256": "artwork/crocodile_base_256.png",
+    "anchorSheet256": "sheets/crocodile_anchor_sheet_256.png",
+    "previewDark": "previews/crocodile_preview_dark.png",
+    "vfx": {
+      "skill1": {
+        "file": "vfx/skill1_vfx.png",
+        "move": "Razor Tail"
+      },
+      "skill2": {
+        "file": "vfx/skill2_vfx.png",
+        "move": "Death Roll"
+      },
+      "super": {
+        "file": "vfx/super_vfx.png",
+        "move": "Abyssal Death Spiral"
+      }
+    }
+  },
+  "animations": [
+    {
+      "state": "idle",
+      "androidSpriteAnimKey": "IDLE",
+      "recommendedFrames": 4,
+      "recommendedFps": 7.0,
+      "loop": true,
+      "sheetSizePx": "1024x256",
+      "notes": "Subtle breathing, mane/tail sway, balanced guard bob",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "walk_forward",
+      "androidSpriteAnimKey": "WALK_FORWARD",
+      "recommendedFrames": 4,
+      "recommendedFps": 10.0,
+      "loop": true,
+      "sheetSizePx": "1024x256",
+      "notes": "Contact -> passing -> recoil -> high-point advance",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "walk_backward",
+      "androidSpriteAnimKey": "WALK_BACK",
+      "recommendedFrames": 4,
+      "recommendedFps": 9.0,
+      "loop": true,
+      "sheetSizePx": "1024x256",
+      "notes": "Defensive retreat footwork keeping guard raised",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "run",
+      "androidSpriteAnimKey": "RUN_DASH",
+      "recommendedFrames": 4,
+      "recommendedFps": 14.0,
+      "loop": true,
+      "sheetSizePx": "1024x256",
+      "notes": "Forward-lean explosive stride / dash cycle",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_takeoff",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 2,
+      "recommendedFps": 12.0,
+      "loop": false,
+      "sheetSizePx": "512x256",
+      "notes": "Knee bend anticipation -> launch push-off",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_airborne",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 2,
+      "recommendedFps": 8.0,
+      "loop": true,
+      "sheetSizePx": "512x256",
+      "notes": "Apex tuck -> descending posture",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_landing",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 2,
+      "recommendedFps": 12.0,
+      "loop": false,
+      "sheetSizePx": "512x256",
+      "notes": "Impact crouch squash -> upright recovery",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_forward",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 3,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Forward arc takeoff -> lean -> descend",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_backward",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 3,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Back-flip / defensive retreat arc",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "crouch",
+      "androidSpriteAnimKey": "IDLE",
+      "recommendedFrames": 2,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "512x256",
+      "notes": "Drop into low guard -> hold (future CROUCH key)",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "guard_block",
+      "androidSpriteAnimKey": "BLOCK",
+      "recommendedFrames": 2,
+      "recommendedFps": 6.0,
+      "loop": true,
+      "sheetSizePx": "512x256",
+      "notes": "Braced arms/shoulder shield guard + recoil",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "punch",
+      "androidSpriteAnimKey": "BASIC_1",
+      "recommendedFrames": 4,
+      "recommendedFps": 16.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Anticipation -> startup -> active extension -> recovery",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "kick",
+      "androidSpriteAnimKey": "BASIC_2",
+      "recommendedFrames": 4,
+      "recommendedFps": 12.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Chamber -> pivot -> active strike -> recovery",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "jump_attack",
+      "androidSpriteAnimKey": "JUMP",
+      "recommendedFrames": 3,
+      "recommendedFps": 12.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Aerial windup -> downward/forward strike -> follow-through",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "dodge_forward",
+      "androidSpriteAnimKey": "DODGE",
+      "recommendedFrames": 3,
+      "recommendedFps": 14.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Low duck slip -> forward burst -> recover",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "dodge_backward",
+      "androidSpriteAnimKey": "DODGE",
+      "recommendedFrames": 3,
+      "recommendedFps": 14.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Quick step back -> evade arch -> recover",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "hit_light",
+      "androidSpriteAnimKey": "HIT",
+      "recommendedFrames": 3,
+      "recommendedFps": 14.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Head snap -> torso flinch -> reset",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "hit_heavy",
+      "androidSpriteAnimKey": "HIT",
+      "recommendedFrames": 3,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Deep recoil stagger -> guard break lean -> recover",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "knockdown",
+      "androidSpriteAnimKey": "KO_DEFEAT",
+      "recommendedFrames": 4,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Launch stagger -> mid-air tilt -> ground impact -> flat",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "recovery",
+      "androidSpriteAnimKey": "KO_DEFEAT",
+      "recommendedFrames": 3,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Roll/push-up -> one-knee rise -> fighting stance",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "ko",
+      "androidSpriteAnimKey": "KO_DEFEAT",
+      "recommendedFrames": 4,
+      "recommendedFps": 8.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Defeat collapse held flat on canvas",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "victory",
+      "androidSpriteAnimKey": "VICTORY",
+      "recommendedFrames": 4,
+      "recommendedFps": 6.0,
+      "loop": true,
+      "sheetSizePx": "1024x256",
+      "notes": "Signature roar/flex celebration loop",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "defeat",
+      "androidSpriteAnimKey": "KO_DEFEAT",
+      "recommendedFrames": 3,
+      "recommendedFps": 6.0,
+      "loop": false,
+      "sheetSizePx": "768x256",
+      "notes": "Exhausted kneeling/collapsed defeat pose",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "skill_1",
+      "androidSpriteAnimKey": "SKILL_1",
+      "recommendedFrames": 4,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Signature Skill 1 anticipation/startup/active/recovery",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "skill_2",
+      "androidSpriteAnimKey": "SKILL_2",
+      "recommendedFrames": 4,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "1024x256",
+      "notes": "Signature Skill 2 anticipation/startup/active/recovery",
+      "status": "pending_rig_or_3d_animation"
+    },
+    {
+      "state": "super_attack",
+      "androidSpriteAnimKey": "SUPER",
+      "recommendedFrames": 5,
+      "recommendedFps": 10.0,
+      "loop": false,
+      "sheetSizePx": "1280x256",
+      "notes": "Super freeze anticipation -> eruption active -> finisher pose",
+      "status": "pending_rig_or_3d_animation"
+    }
+  ]
+}

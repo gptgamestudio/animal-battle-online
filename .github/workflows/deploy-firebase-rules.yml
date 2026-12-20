@@ -1,0 +1,89 @@
+name: Deploy Firebase Firestore Rules & Indexes (Manual Only)
+
+# Protected deployment template — NEVER runs automatically on push, PR, or tag.
+# Requires GitHub Environment "firebase-production" owner approval and exact target DB confirmation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_database_id:
+        description: "Type exact target database ID to confirm deployment"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-rules:
+    name: Test & Deploy Firestore Rules (Animal Battle Online DB Only)
+    runs-on: ubuntu-latest
+    environment: firebase-production
+    env:
+      EXPECTED_PROJECT_ID: gen-lang-client-0431487205
+      EXPECTED_DATABASE_ID: ai-studio-android-animalba-e59b50fb-cbd6-46f4-b271-21c7a7ee0462
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify explicit owner confirmation and secret
+        shell: bash
+        run: |
+          if [ "${{ inputs.confirm_database_id }}" != "$EXPECTED_DATABASE_ID" ]; then
+            echo "::error::Confirmation mismatch. Refusing to deploy."
+            exit 1
+          fi
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON secret in firebase-production environment."
+            exit 1
+          fi
+
+      - name: Set up JDK 21 (for Firestore Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI and rules test SDK in temp dir
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/abo-firebase-deploy"
+          npm --prefix "$RUNNER_TEMP/abo-firebase-deploy" install --no-save --no-audit --no-fund \
+            firebase-tools @firebase/rules-unit-testing
+
+      - name: Run Firestore rules unit tests before deploy
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/abo-firebase-deploy/node_modules/.bin:$PATH"
+          export NODE_PATH="$RUNNER_TEMP/abo-firebase-deploy/node_modules"
+          firebase emulators:exec \
+            --only firestore \
+            --project demo-no-project \
+            --config firebase.json \
+            "node firestore.test.js"
+
+      - name: Deploy Firestore rules and indexes ONLY
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/abo-firebase-deploy/node_modules/.bin:$PATH"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          firebase deploy \
+            --project "$EXPECTED_PROJECT_ID" \
+            --config firebase.json \
+            --only firestore:rules,firestore:indexes \
+            --non-interactive
+
+      - name: Clean up temporary service account credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"

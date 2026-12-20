@@ -1,0 +1,66 @@
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local machine & IDE configuration
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+Thumbs.db
+
+# Android signing keystores & secrets (NEVER COMMIT)
+*.jks
+*.keystore
+*.keystore.base64
+debug.keystore
+debug.keystore.base64
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Environment & credentials (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*credentials*.json
+google-services.json
+app/google-services.json
+
+# AI Studio & local preview/workspace artifacts
+.aistudio/
+.android-preview/
+.build-outputs/
+public/assets/aistudio/
+
+# Compiled binaries & archives
+*.apk
+*.aab
+*.ap_
+*.dex
+*.zip
+
+# Node.js & Cloud Functions generated output
+node_modules/
+functions-animal-battle/node_modules/
+functions-animal-battle/lib/
+
+# Logs & emulator temporary files
+*.log
+*-debug.log
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+firestore-debug.*.log
+ui-debug.log
+.firebase/

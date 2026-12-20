@@ -1,0 +1,6 @@
+{
+  "name": "Animal Battle Online",
+  "description": "Classic 1v1 side-view arcade fighting game featuring 10 wild animal fighters, 6 stages, upgrades, AI battles, and online 1v1 multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

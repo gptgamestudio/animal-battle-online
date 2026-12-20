@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Animal Battle Online</string>
+    <string name="abo_functions_region">asia-east1</string>
+    <string name="abo_ranked_pre_season_badge">Pre-Season (Beta)</string>
+    <string name="abo_ranked_equal_stats_note">Equalized tournament stats</string>
+    <string name="abo_match_result_draw">MATCH DRAW!</string>
+    <string name="abo_match_result_disputed">MATCH DISPUTED</string>
+    <string name="abo_round3_tie_lead">ROUND 3 TIE — DECIDED ON LEAD</string>
+    <string name="abo_history_result_draw">DRAW</string>
+    <string name="abo_history_result_disputed">DISPUTED</string>
+    <string name="abo_moderation_cooldown_banner">Ranked cooldown active until %1$s — Casual, Private &amp; AI available</string>
+    <string name="abo_moderation_warning_banner">Fair-play notice: repeated Ranked disputes trigger temporary cooldowns.</string>
+    <string name="abo_delete_account_button">Delete Account</string>
+    <string name="abo_delete_account_title">Delete Account Permanently?</string>
+    <string name="abo_delete_account_body">This forfeits any active match, anonymizes leaderboard history, and removes your profile and battle log. Type DELETE to confirm.</string>
+    <string name="abo_delete_account_confirm_word">DELETE</string>
+    <string name="abo_delete_account_input_label">Type DELETE to confirm</string>
+    <string name="abo_delete_account_confirm">Permanently Delete</string>
+    <string name="abo_delete_account_cancel">Cancel</string>
+    <string name="abo_delete_account_in_progress">Deleting account…</string>
+    <string name="abo_delete_account_reauth_prompt">For your security, please verify your Google account to finish deleting.</string>
+    <string name="abo_private_result_victory">PRIVATE ROOM VICTORY!</string>
+    <string name="abo_private_result_defeat">PRIVATE ROOM COMPLETE</string>
+    <string name="abo_private_result_draw">PRIVATE ROOM DRAW</string>
+    <string name="abo_private_result_disputed">PRIVATE ROOM DISPUTED</string>
+    <string name="abo_private_result_note">Private match ended. Public matchmaking was NOT started automatically — create a Private Room or choose Casual / Ranked below.</string>
+    <string name="abo_ad_label">Ad</string>
+    <string name="abo_ads_privacy_title">Privacy &amp; Ad Settings</string>
+    <string name="abo_ads_privacy_test_notice">Test ads active (development mode). Production ads are not enabled.</string>
+    <string name="abo_ads_privacy_live_notice">Advertising helps keep Animal Battle Online free to play.</string>
+    <string name="abo_ads_privacy_npa_status">Non-personalized ads active based on your privacy settings.</string>
+    <string name="abo_ads_privacy_personalized_status">Consent allows standard ads. Update your preference anytime.</string>
+    <string name="abo_ads_privacy_no_consent_status">Ad requests are paused until consent is updated.</string>
+    <string name="abo_ads_privacy_options_button">Ad Privacy Options</string>
+    <string name="abo_ads_privacy_updated">Privacy preferences updated.</string>
+    <string name="abo_ads_privacy_unavailable">Privacy options are not required in your region right now.</string>
+</resources>

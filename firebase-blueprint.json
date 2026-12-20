@@ -1,0 +1,290 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player progression, currency, rank, and unlocked animal roster.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "coins": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "rankPoints": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "selectedAnimal": { "type": "string" },
+        "unlockedAnimals": { "type": "array" },
+        "animalUpgrades": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coins",
+        "xp",
+        "level",
+        "rankPoints",
+        "wins",
+        "losses",
+        "selectedAnimal",
+        "unlockedAnimals",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BattleRecord": {
+      "title": "BattleRecord",
+      "description": "Completed 1v1 match history entry for a player.",
+      "type": "object",
+      "properties": {
+        "playerAnimal": { "type": "string" },
+        "opponentName": { "type": "string" },
+        "opponentAnimal": { "type": "string" },
+        "stage": { "type": "string" },
+        "mode": { "type": "string" },
+        "result": { "type": "string", "enum": ["WIN", "LOSS", "DRAW", "DISPUTED"] },
+        "roundsScore": { "type": "string" },
+        "coinsEarned": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "playerAnimal",
+        "opponentName",
+        "opponentAnimal",
+        "stage",
+        "mode",
+        "result",
+        "roundsScore",
+        "coinsEarned",
+        "xpEarned",
+        "createdAt"
+      ]
+    },
+    "PresenceEntry": {
+      "title": "PresenceEntry",
+      "description": "Live online status and in-battle lock for matchmaking lobby.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "animalId": { "type": "string" },
+        "rankPoints": { "type": "integer" },
+        "level": { "type": "integer" },
+        "status": { "type": "string", "enum": ["online", "in_battle", "offline"] },
+        "lobbyVisible": { "type": "boolean" },
+        "currentMatchId": { "type": "string", "description": "Set for public ranked/casual matches; omitted for private rooms." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "animalId",
+        "rankPoints",
+        "level",
+        "status",
+        "lobbyVisible",
+        "updatedAt"
+      ]
+    },
+    "ChallengeInvite": {
+      "title": "ChallengeInvite",
+      "description": "Direct 1v1 challenge invitation between two online players.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromAnimal": { "type": "string" },
+        "fromRank": { "type": "integer" },
+        "toUid": { "type": "string" },
+        "toName": { "type": "string" },
+        "stage": { "type": "string" },
+        "mode": { "type": "string", "enum": ["casual", "private"] },
+        "matchId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fromUid",
+        "fromName",
+        "fromAnimal",
+        "fromRank",
+        "toUid",
+        "toName",
+        "stage",
+        "mode",
+        "matchId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnlineMatch": {
+      "title": "OnlineMatch",
+      "description": "Strictly 2-player 1v1 fighting match state and action sync (Phase 3B R2 server-authoritative).",
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["ranked", "casual", "private"] },
+        "roomCode": { "type": "string" },
+        "invitedUid": { "type": "string" },
+        "stage": { "type": "string" },
+        "player1Uid": { "type": "string" },
+        "player1Name": { "type": "string" },
+        "player1Animal": { "type": "string" },
+        "player1Level": { "type": "integer" },
+        "player2Uid": { "type": "string" },
+        "player2Name": { "type": "string" },
+        "player2Animal": { "type": "string" },
+        "player2Level": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["waiting", "active", "finished", "abandoned"] },
+        "roundNumber": { "type": "integer" },
+        "p1RoundWins": { "type": "integer" },
+        "p2RoundWins": { "type": "integer" },
+        "p1Epoch": { "type": "integer" },
+        "p2Epoch": { "type": "integer" },
+        "enforceEpochInSync": { "type": "boolean" },
+        "p1Upgrades": { "type": "object" },
+        "p2Upgrades": { "type": "object" },
+        "p1MaxHp": { "type": "integer" },
+        "p2MaxHp": { "type": "integer" },
+        "p1Seq": { "type": "integer" },
+        "p1Action": { "type": "string" },
+        "p1X": { "type": "number" },
+        "p1Y": { "type": "number" },
+        "p1Hp": { "type": "integer" },
+        "p1Super": { "type": "integer" },
+        "p2Seq": { "type": "integer" },
+        "p2Action": { "type": "string" },
+        "p2X": { "type": "number" },
+        "p2Y": { "type": "number" },
+        "p2Hp": { "type": "integer" },
+        "p2Super": { "type": "integer" },
+        "p1Ready": { "type": "boolean" },
+        "p2Ready": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "countdownStartedAt": { "type": "string", "format": "date-time" },
+        "round1StartedAt": { "type": "string", "format": "date-time" },
+        "round2StartedAt": { "type": "string", "format": "date-time" },
+        "round3StartedAt": { "type": "string", "format": "date-time" },
+        "p1LastSeenAt": { "type": "string", "format": "date-time" },
+        "p2LastSeenAt": { "type": "string", "format": "date-time" },
+        "lastRoundOutcome": { "type": "string" },
+        "koEpoch": { "type": "integer" },
+        "koClaims": { "type": "object" },
+        "nextDeadlineAt": { "type": "string", "format": "date-time" },
+        "finishReason": { "type": "string", "enum": ["ko", "time_over", "forfeit", "disconnect", "draw", "disputed"] },
+        "winnerUid": { "type": "string" },
+        "settledAt": { "type": "string", "format": "date-time" },
+        "serverP1Coins": { "type": "integer" },
+        "serverP2Coins": { "type": "integer" },
+        "serverP1Xp": { "type": "integer" },
+        "serverP2Xp": { "type": "integer" },
+        "serverP1RankDelta": { "type": "integer" },
+        "serverP2RankDelta": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "mode",
+        "stage",
+        "player1Uid",
+        "player1Name",
+        "player1Animal",
+        "player1Level",
+        "memberUids",
+        "status",
+        "roundNumber",
+        "p1RoundWins",
+        "p2RoundWins",
+        "p1Seq",
+        "p2Seq",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public ranked leaderboard row per player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "favoriteAnimal": { "type": "string" },
+        "rankPoints": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "level": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "favoriteAnimal",
+        "rankPoints",
+        "wins",
+        "losses",
+        "level",
+        "updatedAt"
+      ]
+    },
+    "ServerExclusiveRecord": {
+      "title": "ServerExclusiveRecord",
+      "description": "Backend-only security, lookup, rate-limit, and anti-collusion document.",
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profile, coins, XP, rank, and animal upgrades."
+    },
+    "/users/{userId}/battles/{battleId}": {
+      "schema": { "$ref": "#/entities/BattleRecord" },
+      "description": "Per-user 1v1 battle history log."
+    },
+    "/presence/{userId}": {
+      "schema": { "$ref": "#/entities/PresenceEntry" },
+      "description": "Real-time online lobby status and in-battle lock."
+    },
+    "/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/ChallengeInvite" },
+      "description": "Direct 1v1 challenge invitations."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/OnlineMatch" },
+      "description": "Strictly 2-player 1v1 online match sessions."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Ranked global leaderboard entries."
+    },
+    "/privateRoomLookup/{codeHash}": {
+      "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
+      "description": "Server-only SHA-256 private room code lookup index."
+    },
+    "/rateLimits/{uid}": {
+      "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
+      "description": "Server-only per-user rate limit & brute-force lockout buckets."
+    },
+    "/pairCooldowns/{pairId}": {
+      "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
+      "description": "Server-only pairwise Ranked anti-collusion cooldown tracking."
+    },
+    "/anticheatFlags/{flagId}": {
+      "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
+      "description": "Server-only forensic dispute and tampering audit flags."
+    },
+    "/userRestrictions/{uid}": {
+      "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
+      "description": "Server-only Ranked soft-restriction and moderation notices."
+    }
+  }
+}

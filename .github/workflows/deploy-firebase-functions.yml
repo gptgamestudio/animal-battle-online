@@ -1,0 +1,81 @@
+name: Deploy Firebase Cloud Functions (Manual Only)
+
+# Protected deployment template — NEVER runs automatically on push, PR, or tag.
+# Requires GitHub Environment "firebase-production" owner approval and explicit confirmation phrase.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Type DEPLOY_ANIMAL_BATTLE_FUNCTIONS to confirm deployment"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firebase-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy-functions:
+    name: Verify & Deploy functions:animal-battle Only
+    runs-on: ubuntu-latest
+    environment: firebase-production
+    env:
+      EXPECTED_PROJECT_ID: gen-lang-client-0431487205
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify explicit owner confirmation and secret
+        shell: bash
+        run: |
+          if [ "${{ inputs.confirm_deploy }}" != "DEPLOY_ANIMAL_BATTLE_FUNCTIONS" ]; then
+            echo "::error::Confirmation phrase mismatch. Refusing to deploy."
+            exit 1
+          fi
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON secret in firebase-production environment."
+            exit 1
+          fi
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: functions-animal-battle/package-lock.json
+
+      - name: Lint, build, and test Cloud Functions
+        working-directory: functions-animal-battle
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Install Firebase CLI in temp dir
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/abo-firebase-deploy"
+          npm --prefix "$RUNNER_TEMP/abo-firebase-deploy" install --no-save --no-audit --no-fund \
+            firebase-tools
+
+      - name: Deploy ONLY functions:animal-battle
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/abo-firebase-deploy/node_modules/.bin:$PATH"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          firebase deploy \
+            --project "$EXPECTED_PROJECT_ID" \
+            --config firebase.json \
+            --only functions:animal-battle \
+            --non-interactive
+
+      - name: Clean up temporary service account credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
