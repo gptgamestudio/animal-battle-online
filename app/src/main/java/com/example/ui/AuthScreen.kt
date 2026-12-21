@@ -83,7 +83,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             .background(ObsidianArena)
     ) {
         Image(
-            painter = painterResource(id = R.drawable.img_hero_arcade_1797064617811),
+            painter = painterResource(id = R.drawable.playstore_feature_graphic_1797895854302),
             contentDescription = "Animal Battle Online Hero Banner",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop

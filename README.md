@@ -11,9 +11,9 @@
 | File in File Explorer | `ANIMAL_BATTLE_ONLINE_TEST.apk` (root directory, gitignored) |
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
-| File Size | ~46 MB |
-| SHA-256 | `8f6767d86333f7610f2bc82a93caa495e4bba55153362b2dd4bec747ab892d43` |
-| Built From | Latest source including `Theme.Material.NoActionBar` & `MainActivity.onCreate()` startup crash fix |
+| File Size | ~48 MB |
+| SHA-256 | `660510cebfdf000305020c4dd4438eadc5731234a99bf6c56d1ac61492b2a737` |
+| Built From | Latest source including Play Store key art, Fighter Select showcase banner & sprite portraits, `AuthManager` clean-CI fix, and startup crash fix |
 
 ### Install on Android Device
 1. Download `ANIMAL_BATTLE_ONLINE_TEST.apk` from the project file explorer.
@@ -40,6 +40,7 @@
 | `firestore.indexes.json` | Firestore composite indexes |
 | `firestore.test.js` | Local Firestore emulator rules unit tests |
 | `app-ads.txt` | Authorized digital sellers file for Google AdMob verification |
+| `docs/store/` | Play Store & Google Search character showcase artwork (`feature-graphic.jpg`, `fighter-roster.jpg`) |
 | `docs/reports/` | Archived phase plans, audit summaries, and engineering reports |
 | `.github/workflows/` | Automated CI, GitHub Pages auto-build portal, release, and manual Firebase deploy templates |
 
@@ -80,10 +81,11 @@ Google AdMob crawls `app-ads.txt` at the **root domain** of the Developer Websit
 
 When **GitHub Pages** is enabled (**Repository Settings → Pages → Build and deployment → Source: GitHub Actions**), `.github/workflows/auto-deploy-pages.yml` automatically publishes:
 
-- `index.html` — Build & download portal for the latest debug APK
+- `index.html` — Visual showcase portal with Play Store character artwork, Open Graph, Twitter Card, JSON-LD `VideoGame` structured data, and latest debug APK download link
+- `assets/feature-graphic.jpg` & `assets/fighter-roster.jpg` — Character showcase art copied from `docs/store/`
 - `app-ads.txt` — Copied from the repo root
 - `robots.txt` — Points Googlebot directly to the live `sitemap.xml` URL
-- `sitemap.xml` — Generated dynamically using your real GitHub Pages `base_url`
+- `sitemap.xml` — Google Image Sitemap (`xmlns:image`) referencing the portal URL and character showcase images
 - `build-info.json` — Build metadata (branch, commit SHA, timestamp, APK SHA-256)
 
 ### Example `sitemap.xml` (for a root site such as `https://gptgamestudio.github.io/`)

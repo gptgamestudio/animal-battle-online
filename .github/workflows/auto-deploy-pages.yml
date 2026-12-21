@@ -144,6 +144,14 @@ jobs:
             cp app-ads.txt _site/app-ads.txt
           fi
 
+          mkdir -p _site/assets
+          if [ -f docs/store/feature-graphic.jpg ]; then
+            cp docs/store/feature-graphic.jpg _site/assets/feature-graphic.jpg
+          fi
+          if [ -f docs/store/fighter-roster.jpg ]; then
+            cp docs/store/fighter-roster.jpg _site/assets/fighter-roster.jpg
+          fi
+
           cat > _site/robots.txt <<EOF
           User-agent: *
           Allow: /
@@ -152,12 +160,21 @@ jobs:
 
           cat > _site/sitemap.xml <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
-          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+                  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
             <url>
               <loc>${BASE_URL}/</loc>
               <lastmod>${BUILD_DATE}</lastmod>
               <changefreq>daily</changefreq>
               <priority>1.0</priority>
+              <image:image>
+                <image:loc>${BASE_URL}/assets/feature-graphic.jpg</image:loc>
+                <image:title>Animal Battle Online — Armored Wild Fighters Arena</image:title>
+              </image:image>
+              <image:image>
+                <image:loc>${BASE_URL}/assets/fighter-roster.jpg</image:loc>
+                <image:title>Animal Battle Online — 10 Wild Fighters Roster</image:title>
+              </image:image>
             </url>
           </urlset>
           EOF
@@ -182,35 +199,64 @@ jobs:
           <head>
             <meta charset="utf-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
-            <title>Animal Battle Online — Auto Builds</title>
+            <title>Animal Battle Online — 1v1 Arcade Fighter &amp; Auto Builds</title>
+            <meta name="description" content="Animal Battle Online is a 2.5D armored animal 1v1 fighting game featuring 10 wild fighters, 6 arenas, AI battles, training mode, and online matchmaking." />
+            <meta property="og:title" content="Animal Battle Online" />
+            <meta property="og:description" content="10 armored wild animal fighters, 6 arenas, and real-time 1v1 arcade battles." />
+            <meta property="og:type" content="website" />
+            <meta property="og:url" content="${BASE_URL}/" />
+            <meta property="og:image" content="${BASE_URL}/assets/feature-graphic.jpg" />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:title" content="Animal Battle Online" />
+            <meta name="twitter:description" content="10 armored wild animal fighters, 6 arenas, and real-time 1v1 arcade battles." />
+            <meta name="twitter:image" content="${BASE_URL}/assets/feature-graphic.jpg" />
+            <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@type": "VideoGame",
+              "name": "Animal Battle Online",
+              "operatingSystem": "Android",
+              "applicationCategory": "Game",
+              "genre": "Fighting",
+              "image": "${BASE_URL}/assets/feature-graphic.jpg",
+              "url": "${BASE_URL}/"
+            }
+            </script>
             <style>
               body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0B0E14; color: #F8FAFC; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
-              .card { max-width: 560px; width: 100%; background: #141923; border: 1px solid #2D374D; border-radius: 16px; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
-              h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 0.5px; color: #FFB300; }
-              p.sub { margin: 0 0 20px; color: #94A3B8; font-size: 14px; }
+              .card { max-width: 720px; width: 100%; background: #141923; border: 1px solid #2D374D; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+              .hero { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid #2D374D; }
+              .content { padding: 26px; }
+              h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: 0.5px; color: #FFB300; }
+              p.sub { margin: 0 0 18px; color: #94A3B8; font-size: 14px; }
+              .roster { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; border: 1px solid #2D374D; margin: 16px 0 20px; display: block; }
               .meta { background: #1D2433; border: 1px solid #2D374D; border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.7; word-break: break-all; margin-bottom: 20px; }
               .btn { display: inline-block; background: #FFB300; color: #0B0E14; font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 10px; margin-right: 10px; margin-bottom: 8px; }
               .btn.secondary { background: #1D2433; color: #F8FAFC; border: 1px solid #2D374D; font-weight: 600; }
-              .note { margin-top: 16px; font-size: 12px; color: #94A3B8; }
+              .note { margin-top: 14px; font-size: 12px; color: #94A3B8; }
             </style>
           </head>
           <body>
             <main class="card">
-              <h1>ANIMAL BATTLE ONLINE</h1>
-              <p class="sub">Latest automated CI debug build</p>
-              <div class="meta">
-                <div><strong>Branch:</strong> ${GITHUB_REF_NAME}</div>
-                <div><strong>Commit:</strong> <code>${SHORT_SHA}</code></div>
-                <div><strong>Built:</strong> ${BUILD_TIME}</div>
-                <div><strong>Size:</strong> ${APK_SIZE}</div>
-                <div><strong>SHA-256:</strong> <code>${APK_SHA}</code></div>
+              <img class="hero" src="./assets/feature-graphic.jpg" alt="Animal Battle Online — Solar Lion vs Titan Elephant" />
+              <div class="content">
+                <h1>ANIMAL BATTLE ONLINE</h1>
+                <p class="sub">10 Wild Fighters &bull; 6 Living Arenas &bull; Automated CI Debug Build</p>
+                <div class="meta">
+                  <div><strong>Branch:</strong> ${GITHUB_REF_NAME}</div>
+                  <div><strong>Commit:</strong> <code>${SHORT_SHA}</code></div>
+                  <div><strong>Built:</strong> ${BUILD_TIME}</div>
+                  <div><strong>Size:</strong> ${APK_SIZE}</div>
+                  <div><strong>SHA-256:</strong> <code>${APK_SHA}</code></div>
+                </div>
+                <a class="btn" href="./${APK_NAME}" download>Download Debug APK</a>
+                <a class="btn secondary" href="./${APK_NAME}.sha256">SHA-256</a>
+                <a class="btn secondary" href="./build-info.json">build-info.json</a>
+                <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
+                <a class="btn secondary" href="./app-ads.txt">app-ads.txt</a>
+                <img class="roster" src="./assets/fighter-roster.jpg" alt="Animal Battle Online Fighter Roster Lineup" />
+                <p class="note">Debug build only (test AdMob IDs, not signed for Play Store). Automated tests passed before packaging.</p>
               </div>
-              <a class="btn" href="./${APK_NAME}" download>Download Debug APK</a>
-              <a class="btn secondary" href="./${APK_NAME}.sha256">SHA-256</a>
-              <a class="btn secondary" href="./build-info.json">build-info.json</a>
-              <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
-              <a class="btn secondary" href="./app-ads.txt">app-ads.txt</a>
-              <p class="note">Debug build only (not signed for Play Store). Tests passed before packaging.</p>
             </main>
           </body>
           </html>

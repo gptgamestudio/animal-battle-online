@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,10 +42,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.model.AiDifficulty
 import com.example.model.AnimalCatalog
 import com.example.model.AnimalId
@@ -55,6 +60,8 @@ import com.example.model.primaryColor
 import com.example.model.skyBottom
 import com.example.model.skyTop
 import com.example.ui.arena.AnimalPortraitCanvas
+import com.example.ui.arena.AnimalSpriteCache
+import com.example.ui.arena.SpriteAnimKey
 import com.example.ui.theme.ArcadeAmber
 import com.example.ui.theme.CharcoalPanel
 import com.example.ui.theme.CobaltGuard
@@ -97,24 +104,73 @@ fun FighterSelectScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = CharcoalPanel),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .border(1.dp, ArcadeAmber.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                    .testTag("fighter_roster_hero_banner")
             ) {
-                Column {
-                    Text("10 WILD FIGHTERS", style = MaterialTheme.typography.headlineMedium, color = ArcadeAmber)
-                    Text("Select, unlock, and upgrade your 1v1 champion", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Surface(
-                    color = CharcoalPanel,
-                    shape = RoundedCornerShape(999.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ArcadeAmber)
-                ) {
-                    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.MonetizationOn, contentDescription = null, tint = SolarGold, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("${profile.coins}", style = MaterialTheme.typography.labelLarge, color = SolarGold)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(id = R.drawable.fighter_roster_showcase_1797895854961),
+                        contentDescription = "Animal Battle Online fighter lineup showcase",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0x330B0E14),
+                                        Color(0xCC0B0E14)
+                                    )
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomStart)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "10 WILD FIGHTERS",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = ArcadeAmber,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "Select, unlock, and upgrade your 1v1 champion",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            color = CharcoalPanel.copy(alpha = 0.92f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ArcadeAmber)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.MonetizationOn, contentDescription = null, tint = SolarGold, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${profile.coins}", style = MaterialTheme.typography.labelLarge, color = SolarGold)
+                            }
+                        }
                     }
                 }
             }
@@ -154,13 +210,27 @@ fun FighterSelectScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(contentAlignment = Alignment.TopEnd) {
-                                AnimalPortraitCanvas(
-                                    animalId = animal.id,
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(ObsidianArena)
-                                )
+                                if (AnimalSpriteCache.supportsSprites(animal.id)) {
+                                    Image(
+                                        painter = painterResource(
+                                            id = AnimalSpriteCache.resolveDrawableRes(animal.id, SpriteAnimKey.PORTRAIT)
+                                        ),
+                                        contentDescription = "${animal.id.displayName} portrait",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .background(ObsidianArena)
+                                    )
+                                } else {
+                                    AnimalPortraitCanvas(
+                                        animalId = animal.id,
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .background(ObsidianArena)
+                                    )
+                                }
                                 if (!unlocked) {
                                     Icon(Icons.Default.Lock, contentDescription = "Locked", tint = ArcadeAmber, modifier = Modifier.size(18.dp))
                                 } else if (chosen) {
@@ -197,14 +267,29 @@ fun FighterSelectScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AnimalPortraitCanvas(
-                            animalId = inspectedAnimal,
-                            modifier = Modifier
-                                .size(92.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(ObsidianArena)
-                                .border(1.5.dp, spec.primaryColor, RoundedCornerShape(16.dp))
-                        )
+                        if (AnimalSpriteCache.supportsSprites(inspectedAnimal)) {
+                            Image(
+                                painter = painterResource(
+                                    id = AnimalSpriteCache.resolveDrawableRes(inspectedAnimal, SpriteAnimKey.PORTRAIT)
+                                ),
+                                contentDescription = "${inspectedAnimal.displayName} portrait",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(ObsidianArena)
+                                    .border(1.5.dp, spec.primaryColor, RoundedCornerShape(16.dp))
+                            )
+                        } else {
+                            AnimalPortraitCanvas(
+                                animalId = inspectedAnimal,
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(ObsidianArena)
+                                    .border(1.5.dp, spec.primaryColor, RoundedCornerShape(16.dp))
+                            )
+                        }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(inspectedAnimal.displayName.uppercase(), style = MaterialTheme.typography.headlineMedium, color = Color.White)
