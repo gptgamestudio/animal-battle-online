@@ -23,9 +23,9 @@
 ### What You Can Play Right Now
 - **After Google Sign-In:** Home Hub, Fighter Select (all 10 fighters), **VS AI**, **Training Mode**, all 6 Living 2.5D arenas, joystick/A-B-C-D controls, Super Power VFX, and Ranks/Profile UI.
 - **Not yet live (requires owner deploy approval):** Updated Phase 3C `firestore.rules` and Cloud Functions (`functions-animal-battle`) have **not** been deployed to live Firebase yet, so full online PvP/matchmaking backend features depend on those live deployments.
-- **Verification note:** Unit tests pass (`MainActivityStartupTest`, `Phase1APrivateRoomFlowTest`, Cloud Functions `11/11`, Firestore rules `5/5`), but live device/emulator gameplay has not yet been tested inside this container.
+- **Verification note:** Unit tests pass (`app`: `89/89` across 12 suites including `MainActivityStartupTest`, `Phase1APrivateRoomFlowTest`, and `Phase3BR2SecurityAndGameplayTest`; `combat-core`: `7/7`; Cloud Functions: `11/11`). Live device/emulator gameplay has not yet been tested inside this container.
 
-*Note: `*.apk` is excluded by `.gitignore` so large binaries are not committed to Git. Once connected to GitHub, `.github/workflows/ci.yml` and `.github/workflows/auto-deploy-pages.yml` automatically build fresh APKs on every push.*
+*Note: `*.apk` is excluded by `.gitignore` so large binaries are not committed to Git. Once pushed to GitHub, `.github/workflows/ci.yml` and `.github/workflows/auto-deploy-pages.yml` automatically build fresh APKs as downloadable Actions artifacts (and publish to GitHub Pages once Pages is enabled).*
 
 ---
 
@@ -40,6 +40,7 @@
 | `firestore.indexes.json` | Firestore composite indexes |
 | `firestore.test.js` | Local Firestore emulator rules unit tests |
 | `app-ads.txt` | Authorized digital sellers file for Google AdMob verification |
+| `docs/reports/` | Archived phase plans, audit summaries, and engineering reports |
 | `.github/workflows/` | Automated CI, GitHub Pages auto-build portal, release, and manual Firebase deploy templates |
 
 ---
@@ -128,7 +129,7 @@ Sitemap: https://gptgamestudio.github.io/sitemap.xml
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | Push (`main`, `feat/**`, `feature/**`, `fix/**`), PR to `main`, manual | Validates Gradle wrapper, runs `:combat-core:test`, `:app:testDebugUnitTest`, Functions lint/build/unit tests, Firestore rules emulator tests, builds debug APK + SHA-256, and uploads APK & `lib/` artifacts. |
-| `.github/workflows/auto-deploy-pages.yml` | Push to `main`, manual | Runs tests, builds debug APK, generates `index.html`, `sitemap.xml`, `robots.txt`, copies `app-ads.txt`, and deploys to GitHub Pages. |
+| `.github/workflows/auto-deploy-pages.yml` | Push to `main`, manual | Runs tests, builds debug APK, packages `index.html`, `sitemap.xml`, `robots.txt`, and `app-ads.txt` as an Actions artifact (`animal-battle-online-pages-bundle`), and deploys automatically whenever GitHub Pages is enabled (skips deploy gracefully if not enabled yet). |
 | `.github/workflows/release.yml` | Tag `v*.*.*` or manual | Runs full test gate first, builds signed release APK using GitHub Environment `release` secrets, and publishes to GitHub Releases. |
 | `.github/workflows/deploy-firebase-rules.yml` | Manual only (`workflow_dispatch`) | Protected template requiring `firebase-production` approval and exact target DB ID confirmation. |
 | `.github/workflows/deploy-firebase-functions.yml` | Manual only (`workflow_dispatch`) | Protected template requiring `firebase-production` approval and confirmation phrase; deploys only `functions:animal-battle`. |

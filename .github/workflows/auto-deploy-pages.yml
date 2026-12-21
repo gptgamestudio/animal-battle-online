@@ -1,15 +1,13 @@
 name: Auto-Build & Deploy to GitHub Pages
 
-# Builds and publishes the latest debug APK + static build dashboard to GitHub Pages
+# Builds and packages the latest debug APK + static build dashboard (`_site/`)
 # on every push to `main` (and manual runs).
 #
-# SETUP REQUIRED (one-time in GitHub):
-#   Repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions"
-#
-# PRIVACY NOTE:
-#   On GitHub Free, GitHub Pages sites are publicly accessible even for private repos.
-#   Do NOT bake secret credentials into this workflow. If you want APK builds kept
-#   private, disable this workflow and download APKs from GitHub Actions Artifacts (ci.yml).
+# - If GitHub Pages IS enabled (Settings -> Pages -> Source: GitHub Actions),
+#   this workflow automatically deploys the live site + APK.
+# - If GitHub Pages is NOT enabled yet (e.g. a private repo on GitHub Free),
+#   this workflow STILL passes, uploads the full build bundle as an Actions artifact,
+#   and skips only the Pages deployment step cleanly (no 404 failure).
 #
 # FIREBASE SAFETY:
 #   This workflow NEVER deploys to Firebase, NEVER publishes Firestore rules,
@@ -31,8 +29,10 @@ concurrency:
 
 jobs:
   build-pages:
-    name: Test, Build APK & Package GitHub Pages Site
+    name: Test, Build APK & Package Site
     runs-on: ubuntu-latest
+    outputs:
+      pages_ready: ${{ steps.pages_check.outputs.pages_ready }}
     env:
       # Optional: leave unset to keep Firebase client config out of public debug builds.
       GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -40,9 +40,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages and resolve public base URL
+      - name: Check GitHub Pages availability
         id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
+
+      - name: Record GitHub Pages status
+        id: pages_check
+        shell: bash
+        run: |
+          if [ "${{ steps.pages.outcome }}" = "success" ] && [ -n "${{ steps.pages.outputs.base_url }}" ]; then
+            echo "pages_ready=true" >> "$GITHUB_OUTPUT"
+            echo "Pages is enabled: ${{ steps.pages.outputs.base_url }}"
+          else
+            echo "pages_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for this repository yet. Skipping live Pages deploy and uploading the packaged site as an Actions artifact instead."
+            {
+              echo "### GitHub Pages not enabled yet"
+              echo "All tests and APK builds still run normally and are uploaded as downloadable Artifacts."
+              echo ""
+              echo "To enable live Pages hosting: go to **Settings → Pages → Build and deployment → Source: GitHub Actions** (note: private repos require a supported GitHub plan, or host the public site in a separate public repo such as \`gptgamestudio.github.io\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Validate Gradle wrapper checksum
         uses: gradle/actions/wrapper-validation@v4
@@ -101,7 +120,7 @@ jobs:
       - name: Build Android debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Package GitHub Pages download site
+      - name: Package download site, sitemap, robots.txt, and app-ads.txt
         shell: bash
         run: |
           mkdir -p _site
@@ -114,7 +133,11 @@ jobs:
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILD_TIME=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
           BUILD_DATE=$(date -u +"%Y-%m-%d")
+
           BASE_URL="${{ steps.pages.outputs.base_url }}"
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_EVENT_REPOSITORY_NAME:-animal-battle-online}"
+          fi
           BASE_URL="${BASE_URL%/}"
 
           if [ -f app-ads.txt ]; then
@@ -174,7 +197,7 @@ jobs:
           <body>
             <main class="card">
               <h1>ANIMAL BATTLE ONLINE</h1>
-              <p class="sub">Latest automated CI debug build deployed via GitHub Pages</p>
+              <p class="sub">Latest automated CI debug build</p>
               <div class="meta">
                 <div><strong>Branch:</strong> ${GITHUB_REF_NAME}</div>
                 <div><strong>Commit:</strong> <code>${SHORT_SHA}</code></div>
@@ -187,7 +210,7 @@ jobs:
               <a class="btn secondary" href="./build-info.json">build-info.json</a>
               <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
               <a class="btn secondary" href="./app-ads.txt">app-ads.txt</a>
-              <p class="note">Debug build only (unsigned for Play Store). Tests passed before publishing.</p>
+              <p class="note">Debug build only (not signed for Play Store). Tests passed before packaging.</p>
             </main>
           </body>
           </html>
@@ -202,7 +225,16 @@ jobs:
             rm -f debug.keystore
           fi
 
+      - name: Upload packaged site & APK artifact (always available)
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-battle-online-pages-bundle
+          path: _site/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload GitHub Pages artifact
+        if: steps.pages_check.outputs.pages_ready == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -211,6 +243,7 @@ jobs:
     name: Deploy to GitHub Pages
     runs-on: ubuntu-latest
     needs: build-pages
+    if: needs.build-pages.outputs.pages_ready == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

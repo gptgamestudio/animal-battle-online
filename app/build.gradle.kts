@@ -112,6 +112,9 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all { testTask ->
+        // Isolate each test class in its own JVM so shared Robolectric/Compose/Firebase/AdMob
+        // globals (e.g., after MainActivityStartupTest) cannot cause cross-class AppNotIdleException.
+        testTask.forkEvery = 1
         val cachedRoboDir = file("/home/appuser/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7")
         if (cachedRoboDir.exists()) {
           testTask.systemProperty("robolectric.offline", "true")
