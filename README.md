@@ -58,7 +58,6 @@
 | `firestore.test.js` | Local Firestore emulator rules unit tests |
 | `app-ads.txt` | Authorized digital sellers file for Google AdMob verification |
 | `docs/store/` | Play Store & Google Search character showcase artwork (`feature-graphic.jpg`, `fighter-roster.jpg`) |
-| `docs/reports/` | Archived phase plans, audit summaries, and engineering reports |
 | `.github/workflows/` | Automated CI, GitHub Pages auto-build portal, release, and manual Firebase deploy templates |
 
 ---
