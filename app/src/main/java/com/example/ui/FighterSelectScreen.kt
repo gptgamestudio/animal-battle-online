@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SportsMma
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,7 +87,11 @@ fun FighterSelectScreen(
     onSelectDifficulty: (AiDifficulty) -> Unit,
     onStartAiBattle: () -> Unit,
     onStartTraining: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFightOnline: () -> Unit = {},
+    onlinePlayersCount: Int? = null,
+    autoArenaEnabled: Boolean = true,
+    onToggleAutoArena: (Boolean) -> Unit = {}
 ) {
     val activeAnimal = AnimalId.fromWire(profile.selectedAnimal)
     val spec = AnimalCatalog.byId(inspectedAnimal)
@@ -409,37 +414,98 @@ fun FighterSelectScreen(
             }
         }
 
-        // 6-Arena Side-View Stage Picker
+        // 6-Arena Side-View Stage Picker (Auto by default)
         item {
-            Text("SELECT BATTLE ARENA (6 STAGES)", style = MaterialTheme.typography.titleLarge, color = ArcadeAmber)
-            Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(ArenaStage.entries, key = { it.name }) { stage ->
-                    val chosen = stage == selectedStage
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = stage.skyTop),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .width(136.dp)
-                            .border(if (chosen) 2.dp else 1.dp, if (chosen) SolarGold else SteelBorder, RoundedCornerShape(14.dp))
-                            .clickable { onSelectStage(stage) }
-                            .testTag("stage_card_${stage.name}")
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(22.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                            listOf(stage.skyTop, stage.skyBottom, stage.accentColor)
-                                        )
-                                    )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (autoArenaEnabled) "FIGHTING ARENA (AUTO)" else "SELECT BATTLE ARENA",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ArcadeAmber,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (autoArenaEnabled) {
+                        Surface(
+                            color = EmeraldOnline.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldOnline)
+                        ) {
+                            Text(
+                                text = "APP PICKS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldOnline,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
-                            Spacer(Modifier.height(6.dp))
-                            Text(stage.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
-                            Text(stage.subtitle, style = MaterialTheme.typography.labelSmall, color = stage.accentColor, maxLines = 1)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item(key = "AUTO_ARENA") {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (autoArenaEnabled) EmeraldOnline.copy(alpha = 0.18f) else CharcoalPanel
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .width(136.dp)
+                                .border(
+                                    width = if (autoArenaEnabled) 2.dp else 1.dp,
+                                    color = if (autoArenaEnabled) EmeraldOnline else SteelBorder,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .clickable { onToggleAutoArena(true) }
+                                .testTag("stage_card_AUTO")
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(EmeraldOnline, CobaltGuard, ArcadeAmber)
+                                            )
+                                        )
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text("Auto Arena", style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                                Text("Smart fighter match", style = MaterialTheme.typography.labelSmall, color = EmeraldOnline, maxLines = 1)
+                            }
+                        }
+                    }
+                    items(ArenaStage.entries, key = { it.name }) { stage ->
+                        val chosen = !autoArenaEnabled && stage == selectedStage
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = stage.skyTop),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .width(136.dp)
+                                .border(if (chosen) 2.dp else 1.dp, if (chosen) SolarGold else SteelBorder, RoundedCornerShape(14.dp))
+                                .clickable { onSelectStage(stage) }
+                                .testTag("stage_card_${stage.name}")
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                                listOf(stage.skyTop, stage.skyBottom, stage.accentColor)
+                                            )
+                                        )
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(stage.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                                Text(stage.subtitle, style = MaterialTheme.typography.labelSmall, color = stage.accentColor, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -448,34 +514,59 @@ fun FighterSelectScreen(
 
         // AI Difficulty & Instant Fight Launch
         item {
-            Text("AI DIFFICULTY", style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AiDifficulty.entries.forEach { diff ->
-                    FilterChip(
-                        selected = diff == selectedDifficulty,
-                        onClick = { onSelectDifficulty(diff) },
-                        label = { Text(diff.label) },
-                        modifier = Modifier.testTag("difficulty_${diff.name}")
-                    )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text("AI DIFFICULTY", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AiDifficulty.entries.forEach { diff ->
+                        FilterChip(
+                            selected = diff == selectedDifficulty,
+                            onClick = { onSelectDifficulty(diff) },
+                            label = { Text(diff.label) },
+                            modifier = Modifier.testTag("difficulty_${diff.name}")
+                        )
+                    }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = onStartAiBattle,
+                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonStrike, contentColor = Color.White),
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("fight_ai_button")
+                    ) {
+                        Icon(Icons.Default.SportsMma, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("FIGHT 1v1 AI")
+                    }
+                    OutlinedButton(
+                        onClick = onStartTraining,
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("start_training_button")
+                    ) {
+                        Text("TRAINING")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 Button(
-                    onClick = onStartAiBattle,
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonStrike, contentColor = Color.White),
-                    modifier = Modifier.weight(1f).height(52.dp).testTag("fight_ai_button")
+                    onClick = onFightOnline,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldOnline,
+                        contentColor = ObsidianArena
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("fight_online_button")
                 ) {
-                    Icon(Icons.Default.SportsMma, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("FIGHT 1v1 AI")
-                }
-                OutlinedButton(
-                    onClick = onStartTraining,
-                    modifier = Modifier.weight(1f).height(52.dp).testTag("start_training_button")
-                ) {
-                    Text("TRAINING")
+                    Icon(Icons.Default.Public, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (onlinePlayersCount != null) {
+                            "FIGHT ONLINE ($onlinePlayersCount ONLINE)"
+                        } else {
+                            "FIGHT ONLINE"
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
             }
         }

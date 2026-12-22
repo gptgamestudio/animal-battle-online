@@ -181,3 +181,15 @@ data class LeaderboardEntry(
     val level: Long = 1L,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+@Keep
+@IgnoreExtraProperties
+data class AppConfig(
+    val autoArenaDefault: Boolean = true,
+    val allowedStages: List<String> = ArenaStage.entries.map { it.name },
+    val newFeaturesEnabled: Boolean = true,
+    val maintenanceMode: Boolean = false,
+    val updatedByEmail: String = "gptgamestudioph@gmail.com",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+

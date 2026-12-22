@@ -9,6 +9,8 @@ import com.example.data.ReauthRequiredException
 import com.example.model.AiDifficulty
 import com.example.model.AnimalCatalog
 import com.example.model.AnimalId
+import com.example.model.AppConfig
+import com.example.model.ArenaAutoSelector
 import com.example.model.ArenaStage
 import com.example.model.BattleRecord
 import com.example.model.ChallengeInvite
@@ -95,8 +97,20 @@ class GameViewModel(
     private val _selectedMode = MutableStateFlow(GameMode.VS_AI)
     val selectedMode: StateFlow<GameMode> = _selectedMode.asStateFlow()
 
+    val appConfig: StateFlow<AppConfig> = repository.observeAppConfig()
+        .catch { err ->
+            if (err is CancellationException) throw err
+            emit(AppConfig())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppConfig())
+
+    private val _autoArenaEnabled = MutableStateFlow(true)
+    val autoArenaEnabled: StateFlow<Boolean> = _autoArenaEnabled.asStateFlow()
+
     private val _selectedStage = MutableStateFlow(ArenaStage.SAVANNA)
     val selectedStage: StateFlow<ArenaStage> = _selectedStage.asStateFlow()
+
+    private var lastAutoStage: ArenaStage? = null
 
     private val _selectedDifficulty = MutableStateFlow(AiDifficulty.NORMAL)
     val selectedDifficulty: StateFlow<AiDifficulty> = _selectedDifficulty.asStateFlow()
@@ -220,8 +234,50 @@ class GameViewModel(
         _selectedMode.value = mode
     }
 
+    fun setAutoArenaEnabled(enabled: Boolean) {
+        _autoArenaEnabled.value = enabled
+    }
+
     fun setStage(stage: ArenaStage) {
+        _autoArenaEnabled.value = false
         _selectedStage.value = stage
+    }
+
+    fun resolveBattleStage(p1Animal: AnimalId, p2Animal: AnimalId? = null): ArenaStage {
+        if (!_autoArenaEnabled.value) return _selectedStage.value
+        val allowed = ArenaAutoSelector.parseAllowedStages(appConfig.value.allowedStages)
+        val picked = ArenaAutoSelector.pickBattleArena(
+            p1Animal = p1Animal,
+            p2Animal = p2Animal,
+            lastStage = lastAutoStage,
+            allowedStages = allowed
+        )
+        lastAutoStage = picked
+        _selectedStage.value = picked
+        return picked
+    }
+
+    fun saveOwnerAppConfig(
+        autoArenaDefault: Boolean,
+        newFeaturesEnabled: Boolean,
+        maintenanceMode: Boolean
+    ) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val allowedStages = ArenaAutoSelector.parseAllowedStages(appConfig.value.allowedStages)
+            repository.updateAppConfig(
+                autoArenaDefault = autoArenaDefault,
+                newFeaturesEnabled = newFeaturesEnabled,
+                maintenanceMode = maintenanceMode,
+                allowedStages = allowedStages
+            ).onSuccess {
+                _autoArenaEnabled.value = autoArenaDefault
+                _statusBanner.value = "Owner settings saved to app config."
+            }.onFailure { err ->
+                _statusBanner.value = err.localizedMessage ?: "Unable to save owner settings."
+            }
+            _isBusy.value = false
+        }
     }
 
     fun setDifficulty(difficulty: AiDifficulty) {
@@ -298,7 +354,8 @@ class GameViewModel(
         _isBusy.value = true
         viewModelScope.launch {
             try {
-                repository.findOrCreateMatchmaking(profile, mode, _selectedStage.value)
+                val chosenStage = resolveBattleStage(AnimalId.fromWire(profile.selectedAnimal))
+                repository.findOrCreateMatchmaking(profile, mode, chosenStage)
                     .onSuccess { (match, _) ->
                         if (match.status == "active" && !match.player2Uid.isNullOrBlank()) {
                             _activeOnlineMatch.value = match
@@ -326,7 +383,8 @@ class GameViewModel(
         _privateRoomResultState.value = null
         viewModelScope.launch {
             _isBusy.value = true
-            repository.createPrivateRoom(profile, _selectedStage.value)
+            val chosenStage = resolveBattleStage(AnimalId.fromWire(profile.selectedAnimal))
+            repository.createPrivateRoom(profile, chosenStage)
                 .onSuccess { match ->
                     watchMatch(match.id)
                 }
@@ -362,7 +420,11 @@ class GameViewModel(
         _privateRoomResultState.value = null
         viewModelScope.launch {
             _isBusy.value = true
-            repository.sendChallengeInvite(profile, target, _selectedStage.value)
+            val chosenStage = resolveBattleStage(
+                p1Animal = AnimalId.fromWire(profile.selectedAnimal),
+                p2Animal = AnimalId.fromWire(target.animalId)
+            )
+            repository.sendChallengeInvite(profile, target, chosenStage)
                 .onSuccess { match ->
                     _statusBanner.value = "Challenge sent to ${target.displayName}!"
                     watchMatch(match.id)
@@ -575,10 +637,11 @@ class GameViewModel(
                             mode = mode
                         )
                         try {
+                            val nextStage = resolveBattleStage(playerAnimal)
                             repository.findOrCreateMatchmaking(
                                 profile = profile,
                                 mode = mode,
-                                stage = _selectedStage.value,
+                                stage = nextStage,
                                 excludeMatchId = onlineMatchId
                             ).onSuccess { (nextMatch, _) ->
                                 watchMatch(nextMatch.id)

@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -57,6 +60,9 @@ import com.example.model.ModerationStatus
 import com.example.model.OnlineMatch
 import com.example.model.PresenceEntry
 import com.example.ui.arena.AnimalPortraitCanvas
+import com.example.ui.arena.AnimalSpriteCache
+import com.example.ui.arena.SpriteAnimKey
+import com.example.ui.components.OnlineNowPill
 import com.example.ui.theme.ArcadeAmber
 import com.example.ui.theme.CharcoalPanel
 import com.example.ui.theme.CobaltGuard
@@ -400,7 +406,28 @@ fun OnlineLobbyScreen(
         }
 
         item {
-            Text("ONLINE PLAYERS", style = MaterialTheme.typography.titleLarge, color = ArcadeAmber)
+            val activeOnlineCount = (onlinePlayersState as? UiState.Success)?.data
+                ?.count { it.status != "offline" }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "GLOBAL ONLINE PLAYERS",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ArcadeAmber,
+                    modifier = Modifier.weight(1f)
+                )
+                if (activeOnlineCount != null) {
+                    Spacer(Modifier.width(8.dp))
+                    OnlineNowPill(
+                        onlineCount = activeOnlineCount,
+                        label = "ONLINE NOW",
+                        testTag = "lobby_online_count_pill"
+                    )
+                }
+            }
         }
 
         when (onlinePlayersState) {
@@ -451,13 +478,30 @@ fun OnlineLobbyScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(contentAlignment = Alignment.BottomEnd) {
-                                    AnimalPortraitCanvas(
-                                        animalId = AnimalId.fromWire(player.animalId),
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(CircleShape)
-                                            .background(ObsidianArena)
-                                    )
+                                    val playerAnimal = AnimalId.fromWire(player.animalId)
+                                    if (AnimalSpriteCache.supportsSprites(playerAnimal)) {
+                                        Image(
+                                            painter = painterResource(
+                                                id = AnimalSpriteCache.resolveDrawableRes(playerAnimal, SpriteAnimKey.PORTRAIT)
+                                            ),
+                                            contentDescription = "${player.displayName} ${playerAnimal.displayName}",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(52.dp)
+                                                .clip(CircleShape)
+                                                .background(ObsidianArena)
+                                                .border(1.5.dp, if (isInBattle) ArcadeAmber else EmeraldOnline, CircleShape)
+                                        )
+                                    } else {
+                                        AnimalPortraitCanvas(
+                                            animalId = playerAnimal,
+                                            modifier = Modifier
+                                                .size(52.dp)
+                                                .clip(CircleShape)
+                                                .background(ObsidianArena)
+                                                .border(1.5.dp, if (isInBattle) ArcadeAmber else EmeraldOnline, CircleShape)
+                                        )
+                                    }
                                     // Green online status dot or orange in-battle dot
                                     Box(
                                         modifier = Modifier

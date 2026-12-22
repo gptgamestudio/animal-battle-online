@@ -6,6 +6,7 @@ import com.example.R
 import com.example.battle.FighterActionState
 import com.example.battle.MatchOutcomeSummary
 import com.example.model.AnimalId
+import com.example.model.AppConfig
 import com.example.model.ArenaStage
 import com.example.model.BattleRecord
 import com.example.model.ChallengeInvite
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlin.math.max
@@ -134,6 +136,13 @@ interface GameRepositoryContract {
     suspend fun acquireMatchSessionEpoch(matchId: String): Result<AcquiredSessionEpoch>
     suspend fun getModerationStatus(): Result<ModerationStatus>
     suspend fun deleteUserAccount(confirmationPhrase: String): Result<AccountDeletionResult>
+    fun observeAppConfig(): Flow<AppConfig> = flowOf(AppConfig())
+    suspend fun updateAppConfig(
+        autoArenaDefault: Boolean,
+        newFeaturesEnabled: Boolean,
+        maintenanceMode: Boolean,
+        allowedStages: List<ArenaStage> = ArenaStage.entries
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("Owner config updates require live Firebase."))
 }
 
 class GameRepository(
@@ -287,6 +296,60 @@ class GameRepository(
                     throw error
                 }
         )
+    }
+
+    override fun observeAppConfig(): Flow<AppConfig> = flow {
+        val uid = requireUserId()
+        val path = "appConfig/global"
+        emitAll(
+            db.collection("appConfig").document("global")
+                .snapshots()
+                .map { snap ->
+                    if (!snap.exists()) {
+                        AppConfig()
+                    } else {
+                        snap.toObject(AppConfig::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                            ?: AppConfig()
+                    }
+                }
+                .catch { error ->
+                    handleFlowError(error, OperationType.GET, path, uid)
+                    emit(AppConfig())
+                }
+        )
+    }
+
+    override suspend fun updateAppConfig(
+        autoArenaDefault: Boolean,
+        newFeaturesEnabled: Boolean,
+        maintenanceMode: Boolean,
+        allowedStages: List<ArenaStage>
+    ): Result<Unit> {
+        val user = currentAuth().currentUser
+            ?: return Result.failure(IllegalStateException("Unauthenticated"))
+        if (!OwnerAccess.isAuthorizedOwner(user)) {
+            return Result.failure(SecurityException("Only the verified owner account (${OwnerAccess.OWNER_EMAIL}) can change app settings."))
+        }
+        val cleanStages = allowedStages.distinct().ifEmpty { ArenaStage.entries }.map { it.name }
+        val payload = hashMapOf<String, Any>(
+            "autoArenaDefault" to autoArenaDefault,
+            "allowedStages" to cleanStages,
+            "newFeaturesEnabled" to newFeaturesEnabled,
+            "maintenanceMode" to maintenanceMode,
+            "updatedByEmail" to OwnerAccess.OWNER_EMAIL,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        return try {
+            db.collection("appConfig").document("global")
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            handleFlowError(e, OperationType.UPDATE, "appConfig/global", user.uid)
+            Result.failure(e)
+        }
     }
 
     override suspend fun ensureUserProfile(defaultDisplayName: String?): Result<UserProfile> {

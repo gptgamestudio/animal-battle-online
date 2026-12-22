@@ -66,6 +66,7 @@ import com.example.model.UserProfile
 import com.example.ui.arena.AnimalPortraitCanvas
 import com.example.ui.arena.AnimalSpriteCache
 import com.example.ui.arena.SpriteAnimKey
+import com.example.ui.components.OnlineNowPill
 import com.example.ui.theme.ArcadeAmber
 import com.example.ui.theme.CharcoalPanel
 import com.example.ui.theme.CobaltGuard
@@ -87,7 +88,8 @@ fun HomeHubScreen(
     onOpenRoster: () -> Unit,
     onRespondInvite: (ChallengeInvite, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    moderationStatus: ModerationStatus = ModerationStatus()
+    moderationStatus: ModerationStatus = ModerationStatus(),
+    onlinePlayersCount: Int? = null
 ) {
     val activeAnimal = AnimalId.fromWire(profile.selectedAnimal)
     val spec = AnimalCatalog.byId(activeAnimal)
@@ -442,14 +444,31 @@ fun HomeHubScreen(
             }
 
             item {
-                Text(
-                    text = "SELECT 1 VS 1 GAME MODE",
-                    style = if (isNarrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    color = ArcadeAmber,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SELECT 1 VS 1 GAME MODE",
+                        style = if (isNarrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        color = ArcadeAmber,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onlinePlayersCount != null) {
+                        Spacer(Modifier.width(8.dp))
+                        OnlineNowPill(
+                            onlineCount = onlinePlayersCount,
+                            label = "ONLINE",
+                            testTag = "home_online_count_pill",
+                            onClick = { onStartMode(GameMode.ONLINE_CASUAL) }
+                        )
+                    }
+                }
             }
 
             // 5 Game Modes

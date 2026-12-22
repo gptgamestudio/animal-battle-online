@@ -61,6 +61,7 @@ import com.example.ads.AdMobManager
 import com.example.ads.AnchoredAdaptiveBannerBar
 import com.example.ads.MatchAdOutcome
 import com.example.data.GameRepository
+import com.example.data.OwnerAccess
 import com.example.data.findActivity
 import com.example.data.reauthenticateGoogleForDeletion
 import com.example.data.signOutFromFirebase
@@ -234,7 +235,12 @@ private fun AnimalBattleAppShell(
     val leaderboardState by gameViewModel.leaderboardState.collectAsStateWithLifecycle()
     val battleHistoryState by gameViewModel.battleHistoryState.collectAsStateWithLifecycle()
 
+    val appConfig by gameViewModel.appConfig.collectAsStateWithLifecycle()
+    val autoArenaEnabled by gameViewModel.autoArenaEnabled.collectAsStateWithLifecycle()
     val selectedStage by gameViewModel.selectedStage.collectAsStateWithLifecycle()
+    val isOwnerAdmin = remember(currentUserId) {
+        OwnerAccess.isAuthorizedOwner(Firebase.auth.currentUser)
+    }
     val selectedDifficulty by gameViewModel.selectedDifficulty.collectAsStateWithLifecycle()
     val inspectedAnimal by gameViewModel.inspectedAnimal.collectAsStateWithLifecycle()
     val waitingMatch by gameViewModel.waitingMatch.collectAsStateWithLifecycle()
@@ -439,12 +445,13 @@ private fun AnimalBattleAppShell(
             val p1Stats = profile.computedStatsFor(p1Animal)
             val cpuAnimal = gameViewModel.pickRandomCpuAnimal(p1Animal)
             gameViewModel.setCpuAnimal(cpuAnimal)
+            val chosenStage = gameViewModel.resolveBattleStage(p1Animal, cpuAnimal)
             val cpuStats = FighterComputedStats(AnimalCatalog.byId(cpuAnimal), AnimalUpgradeLevels())
             val oppName = if (mode == GameMode.TRAINING) "Training Dummy" else "${cpuAnimal.displayName} CPU"
 
             battleViewModel.startOfflineBattle(
                 mode = mode,
-                stage = selectedStage,
+                stage = chosenStage,
                 p1Name = profile.displayName,
                 p1Stats = p1Stats,
                 p2Name = oppName,
@@ -455,7 +462,7 @@ private fun AnimalBattleAppShell(
                         playerAnimal = p1Animal,
                         opponentName = oppName,
                         opponentAnimal = cpuAnimal,
-                        stage = selectedStage,
+                        stage = chosenStage,
                         mode = mode,
                         summary = summary
                     )
@@ -563,6 +570,15 @@ private fun AnimalBattleAppShell(
                     is UiState.Success -> {
                         val profile = profState.data
                         val invites = (incomingInvitesState as? UiState.Success)?.data ?: emptyList()
+                        val loadedOnlineList = (onlinePlayersState as? UiState.Success)?.data
+                        val liveOnlineCount = loadedOnlineList?.count { it.status != "offline" }
+                        val liveOnlineUserIds = remember(loadedOnlineList) {
+                            loadedOnlineList
+                                ?.filter { it.status != "offline" }
+                                ?.map { it.userId }
+                                ?.toSet()
+                                ?: emptySet()
+                        }
 
                         NavHost(
                             navController = navController,
@@ -574,6 +590,7 @@ private fun AnimalBattleAppShell(
                                     profile = profile,
                                     incomingInvites = invites,
                                     moderationStatus = moderationStatus,
+                                    onlinePlayersCount = liveOnlineCount,
                                     onStartMode = { mode ->
                                         when (mode) {
                                             GameMode.VS_AI -> launchOfflineBattle(GameMode.VS_AI)
@@ -611,7 +628,15 @@ private fun AnimalBattleAppShell(
                                     onSelectStage = gameViewModel::setStage,
                                     onSelectDifficulty = gameViewModel::setDifficulty,
                                     onStartAiBattle = { launchOfflineBattle(GameMode.VS_AI) },
-                                    onStartTraining = { launchOfflineBattle(GameMode.TRAINING) }
+                                    onStartTraining = { launchOfflineBattle(GameMode.TRAINING) },
+                                    onFightOnline = {
+                                        navController.navigate(ROUTE_LOBBY) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onlinePlayersCount = liveOnlineCount,
+                                    autoArenaEnabled = autoArenaEnabled,
+                                    onToggleAutoArena = gameViewModel::setAutoArenaEnabled
                                 )
                             }
 
@@ -715,7 +740,18 @@ private fun AnimalBattleAppShell(
                                                 }
                                             }
                                         }
-                                    }
+                                    },
+                                    onlinePlayersCount = liveOnlineCount,
+                                    onlineUserIds = liveOnlineUserIds,
+                                    onOpenOnlineLobby = {
+                                        navController.navigate(ROUTE_LOBBY) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    isOwnerAdmin = isOwnerAdmin,
+                                    appConfig = appConfig,
+                                    isSavingOwnerConfig = isBusy,
+                                    onSaveOwnerConfig = gameViewModel::saveOwnerAppConfig
                                 )
                             }
 

@@ -55,6 +55,7 @@ test("Unauthenticated requests are denied across all collections", async () => {
   await assertFails(unauthDb.collection("invites").doc("inv1").get());
   await assertFails(unauthDb.collection("matches").doc("m1").get());
   await assertFails(unauthDb.collection("privateRoomLookup").doc("h").get());
+  await assertFails(unauthDb.collection("appConfig").doc("global").get());
 });
 
 test("Profile ownership, economy (coins/XP/wins/losses/rank/unlocks/upgrades), battles, leaderboard & server-only collections", async () => {
@@ -516,3 +517,66 @@ test("Matches enforce privacy, participant invariants, action allowlist, bounds,
     updatedAt: serverTs(),
   }));
 });
+
+test("appConfig/global allows signed-in reads and restricts writes strictly to verified owner Gmail", async () => {
+  const OWNER_EMAIL = "gptgamestudioph@gmail.com";
+  const ownerVerifiedDb = testEnv.authenticatedContext("owner_uid", {
+    email: OWNER_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const ownerUnverifiedDb = testEnv.authenticatedContext("owner_unverified_uid", {
+    email: OWNER_EMAIL,
+    email_verified: false,
+  }).firestore();
+  const playerDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
+
+  const validPayload = {
+    autoArenaDefault: true,
+    allowedStages: ["SAVANNA", "JUNGLE", "ICE", "VOLCANO", "DESERT", "ISLAND"],
+    newFeaturesEnabled: true,
+    maintenanceMode: false,
+    updatedByEmail: OWNER_EMAIL,
+    updatedAt: serverTs(),
+  };
+
+  // Non-owner and unverified owner-email cannot create or modify global config
+  await assertFails(playerDb.collection("appConfig").doc("global").set(validPayload));
+  await assertFails(ownerUnverifiedDb.collection("appConfig").doc("global").set(validPayload));
+
+  // Owner cannot write invalid schema (extra field or unknown stage or wrong doc id)
+  await assertFails(ownerVerifiedDb.collection("appConfig").doc("other").set(validPayload));
+  await assertFails(ownerVerifiedDb.collection("appConfig").doc("global").set({
+    ...validPayload,
+    allowedStages: ["FAKE_ARENA"],
+  }));
+  await assertFails(ownerVerifiedDb.collection("appConfig").doc("global").set({
+    ...validPayload,
+    extraField: "blocked",
+  }));
+
+  // Verified owner CAN create valid global config
+  await assertSucceeds(ownerVerifiedDb.collection("appConfig").doc("global").set(validPayload));
+
+  // Signed-in players CAN read global config, CANNOT list collection, update, or delete
+  await assertSucceeds(playerDb.collection("appConfig").doc("global").get());
+  await assertFails(playerDb.collection("appConfig").get());
+  await assertFails(playerDb.collection("appConfig").doc("global").update({
+    maintenanceMode: true,
+    updatedByEmail: OWNER_EMAIL,
+    updatedAt: serverTs(),
+  }));
+  await assertFails(ownerVerifiedDb.collection("appConfig").doc("global").delete());
+
+  // Verified owner CAN update valid global config
+  await assertSucceeds(ownerVerifiedDb.collection("appConfig").doc("global").update({
+    autoArenaDefault: false,
+    newFeaturesEnabled: true,
+    maintenanceMode: true,
+    updatedByEmail: OWNER_EMAIL,
+    updatedAt: serverTs(),
+  }));
+});
+

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
@@ -39,6 +40,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,13 +57,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.OwnerAccess
 import com.example.model.AnimalId
+import com.example.model.AppConfig
 import com.example.model.ArenaStage
 import com.example.model.BattleRecord
 import com.example.model.GameMode
 import com.example.model.LeaderboardEntry
 import com.example.model.UserProfile
 import com.example.ui.arena.AnimalPortraitCanvas
+import com.example.ui.components.OnlineNowPill
 import com.example.ui.theme.ArcadeAmber
 import com.example.ui.theme.CharcoalPanel
 import com.example.ui.theme.CrimsonStrike
@@ -86,7 +91,14 @@ fun LeaderboardAndProfileScreen(
     onDismissDeleteReauth: () -> Unit = {},
     adConsentState: ConsentUiState = ConsentUiState(),
     isTestAdsMode: Boolean = true,
-    onOpenAdPrivacyOptions: () -> Unit = {}
+    onOpenAdPrivacyOptions: () -> Unit = {},
+    onlinePlayersCount: Int? = null,
+    onlineUserIds: Set<String> = emptySet(),
+    onOpenOnlineLobby: () -> Unit = {},
+    isOwnerAdmin: Boolean = false,
+    appConfig: AppConfig = AppConfig(),
+    isSavingOwnerConfig: Boolean = false,
+    onSaveOwnerConfig: (Boolean, Boolean, Boolean) -> Unit = { _, _, _ -> }
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -117,10 +129,32 @@ fun LeaderboardAndProfileScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        if (onlinePlayersCount != null) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "GLOBAL PLAYERS & RANKS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ArcadeAmber,
+                    modifier = Modifier.weight(1f)
+                )
+                OnlineNowPill(
+                    onlineCount = onlinePlayersCount,
+                    label = "ONLINE NOW",
+                    testTag = "leaderboard_online_count_pill",
+                    onClick = onOpenOnlineLobby
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         if (selectedTab == 0) {
-            LeaderboardTab(profile.userId, leaderboardState)
+            LeaderboardTab(profile.userId, leaderboardState, onlineUserIds)
         } else {
             ProfileAndHistoryTab(
                 profile = profile,
@@ -133,7 +167,11 @@ fun LeaderboardAndProfileScreen(
                 onDismissDeleteReauth = onDismissDeleteReauth,
                 adConsentState = adConsentState,
                 isTestAdsMode = isTestAdsMode,
-                onOpenAdPrivacyOptions = onOpenAdPrivacyOptions
+                onOpenAdPrivacyOptions = onOpenAdPrivacyOptions,
+                isOwnerAdmin = isOwnerAdmin,
+                appConfig = appConfig,
+                isSavingOwnerConfig = isSavingOwnerConfig,
+                onSaveOwnerConfig = onSaveOwnerConfig
             )
         }
     }
@@ -142,7 +180,8 @@ fun LeaderboardAndProfileScreen(
 @Composable
 private fun LeaderboardTab(
     currentUid: String,
-    leaderboardState: UiState<List<LeaderboardEntry>>
+    leaderboardState: UiState<List<LeaderboardEntry>>,
+    onlineUserIds: Set<String>
 ) {
     when (leaderboardState) {
         is UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -187,17 +226,33 @@ private fun LeaderboardTab(
                                     color = rankColor,
                                     modifier = Modifier.width(44.dp)
                                 )
-                                AnimalPortraitCanvas(
-                                    animalId = AnimalId.fromWire(entry.favoriteAnimal),
-                                    modifier = Modifier.size(44.dp).clip(CircleShape).background(ObsidianArena)
-                                )
+                                val isOnlineNow = entry.userId in onlineUserIds
+                                Box(contentAlignment = Alignment.BottomEnd) {
+                                    AnimalPortraitCanvas(
+                                        animalId = AnimalId.fromWire(entry.favoriteAnimal),
+                                        modifier = Modifier.size(44.dp).clip(CircleShape).background(ObsidianArena)
+                                    )
+                                    if (isOnlineNow) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(EmeraldOnline)
+                                                .border(2.dp, if (isMe) Color(0xFF1E293B) else CharcoalPanel, CircleShape)
+                                                .testTag("leaderboard_online_dot_${entry.userId}")
+                                        )
+                                    }
+                                }
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(entry.displayName, style = MaterialTheme.typography.titleMedium, color = Color.White)
                                     Text(
-                                        "LVL ${entry.level} • ${entry.wins}W-${entry.losses}L",
+                                        text = buildString {
+                                            append("LVL ${entry.level} • ${entry.wins}W-${entry.losses}L")
+                                            if (isOnlineNow) append(" • ONLINE")
+                                        },
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isOnlineNow) EmeraldOnline else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text("${entry.rankPoints} ELO", style = MaterialTheme.typography.titleLarge, color = SolarGold)
@@ -222,7 +277,11 @@ private fun ProfileAndHistoryTab(
     onDismissDeleteReauth: () -> Unit,
     adConsentState: ConsentUiState,
     isTestAdsMode: Boolean,
-    onOpenAdPrivacyOptions: () -> Unit
+    onOpenAdPrivacyOptions: () -> Unit,
+    isOwnerAdmin: Boolean,
+    appConfig: AppConfig,
+    isSavingOwnerConfig: Boolean,
+    onSaveOwnerConfig: (Boolean, Boolean, Boolean) -> Unit
 ) {
     val totalMatches = (profile.wins + profile.losses).coerceAtLeast(1L)
     val winRate = ((profile.wins * 100L) / totalMatches).toInt()
@@ -349,6 +408,97 @@ private fun ProfileAndHistoryTab(
                             .testTag("ad_privacy_options_button")
                     ) {
                         Text(stringResource(R.string.abo_ads_privacy_options_button))
+                    }
+                }
+            }
+        }
+
+        if (isOwnerAdmin) {
+            item {
+                var autoArenaDraft by remember(appConfig.autoArenaDefault) { mutableStateOf(appConfig.autoArenaDefault) }
+                var newFeaturesDraft by remember(appConfig.newFeaturesEnabled) { mutableStateOf(appConfig.newFeaturesEnabled) }
+                var maintenanceDraft by remember(appConfig.maintenanceMode) { mutableStateOf(appConfig.maintenanceMode) }
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = CharcoalPanel),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.5.dp, EmeraldOnline.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
+                        .testTag("owner_controls_card")
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.AdminPanelSettings,
+                                contentDescription = null,
+                                tint = EmeraldOnline,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "OWNER CONTROLS (VERIFIED)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = EmeraldOnline
+                            )
+                        }
+                        Text(
+                            text = "Authorized account: ${OwnerAccess.OWNER_EMAIL}. Writes are enforced by Firestore security rules.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Auto Arena Default", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                            Switch(
+                                checked = autoArenaDraft,
+                                onCheckedChange = { autoArenaDraft = it },
+                                modifier = Modifier.testTag("owner_toggle_auto_arena")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("New Features Enabled", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                            Switch(
+                                checked = newFeaturesDraft,
+                                onCheckedChange = { newFeaturesDraft = it },
+                                modifier = Modifier.testTag("owner_toggle_new_features")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Maintenance Mode", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                            Switch(
+                                checked = maintenanceDraft,
+                                onCheckedChange = { maintenanceDraft = it },
+                                modifier = Modifier.testTag("owner_toggle_maintenance")
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                onSaveOwnerConfig(autoArenaDraft, newFeaturesDraft, maintenanceDraft)
+                            },
+                            enabled = !isSavingOwnerConfig,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldOnline,
+                                contentColor = ObsidianArena
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("owner_save_config_button")
+                        ) {
+                            Text(if (isSavingOwnerConfig) "SAVING..." else "SAVE OWNER CONFIG")
+                        }
                     }
                 }
             }

@@ -239,6 +239,27 @@
       "properties": {
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global owner-managed Auto Arena and feature flags. Writes strictly restricted to verified owner Gmail.",
+      "type": "object",
+      "properties": {
+        "autoArenaDefault": { "type": "boolean" },
+        "allowedStages": { "type": "array" },
+        "newFeaturesEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedByEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "autoArenaDefault",
+        "allowedStages",
+        "newFeaturesEnabled",
+        "maintenanceMode",
+        "updatedByEmail",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -285,6 +306,10 @@
     "/userRestrictions/{uid}": {
       "schema": { "$ref": "#/entities/ServerExclusiveRecord" },
       "description": "Server-only Ranked soft-restriction and moderation notices."
+    },
+    "/appConfig/global": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global Auto Arena and feature flags readable by signed-in players, writable strictly by verified owner Gmail."
     }
   }
 }

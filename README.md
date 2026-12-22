@@ -29,8 +29,8 @@
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
 | File Size | ~48 MB |
-| SHA-256 | `660510cebfdf000305020c4dd4438eadc5731234a99bf6c56d1ac61492b2a737` |
-| Built From | Latest source including Play Store key art, Fighter Select showcase banner & sprite portraits, `AuthManager` clean-CI fix, and startup crash fix |
+| SHA-256 | `da080c785bb5d5096c5b94de6ac923da97ebc95f7317c6ccdeffd78002c7e0f8` |
+| Built From | Latest source including **Auto Arena** smart fighter-stage picker (default ON), **Owner Gmail-only** `/appConfig/global` controls & rules (`gptgamestudioph@gmail.com`), live green online player counter (`OnlineNowPill`), clickable `FIGHT ONLINE` button, Play Store key art, sprite portraits, `AuthManager` clean-CI fix, and startup crash fix |
 
 ### Install on Android Device
 1. Download `ANIMAL_BATTLE_ONLINE_TEST.apk` from the project file explorer.
@@ -38,9 +38,9 @@
 3. Install and launch **Animal Battle Online**. *(If an older build is already installed with a different signing key, uninstall it first.)*
 
 ### What You Can Play Right Now
-- **After Google Sign-In:** Home Hub, Fighter Select (all 10 fighters), **VS AI**, **Training Mode**, all 6 Living 2.5D arenas, joystick/A-B-C-D controls, Super Power VFX, and Ranks/Profile UI.
-- **Not yet live (requires owner deploy approval):** Updated Phase 3C `firestore.rules` and Cloud Functions (`functions-animal-battle`) have **not** been deployed to live Firebase yet, so full online PvP/matchmaking backend features depend on those live deployments.
-- **Verification note:** Unit tests pass (`app`: `89/89` across 12 suites including `MainActivityStartupTest`, `Phase1APrivateRoomFlowTest`, and `Phase3BR2SecurityAndGameplayTest`; `combat-core`: `7/7`; Cloud Functions: `11/11`). Live device/emulator gameplay has not yet been tested inside this container.
+- **After Google Sign-In:** Home Hub, Fighter Select (all 10 fighters), **Auto Arena** (app automatically picks the best arena per match), **VS AI**, **Training Mode**, all 6 Living 2.5D arenas, joystick/A-B-C-D controls, Super Power VFX, clickable **FIGHT ONLINE** launcher, Ranks/Profile UI with live green online count, and **Owner Controls** (visible & writable strictly for verified `gptgamestudioph@gmail.com`).
+- **Not yet live (requires owner deploy approval):** Updated Phase 3C `firestore.rules` (including owner-only `/appConfig/global`) and Cloud Functions (`functions-animal-battle`) have **not** been deployed to live Firebase yet, so full online PvP/matchmaking and live owner config saves depend on those live deployments.
+- **Verification note:** Unit tests pass (`app`: `100/100` across 14 suites including `AutoArenaAndOwnerAccessTest`, `OnlinePresenceAndFightOnlineTest`, `MainActivityStartupTest`, and `Phase3BR2SecurityAndGameplayTest`; `combat-core`: `7/7`; Cloud Functions: `11/11`). Local Firestore emulator execution requires JDK 25+ (configured in GitHub CI). Live device/emulator gameplay has not yet been tested inside this container.
 
 *Note: `*.apk` is excluded by `.gitignore` so large binaries are not committed to Git. Once pushed to GitHub, `.github/workflows/ci.yml` and `.github/workflows/auto-deploy-pages.yml` automatically build fresh APKs as downloadable Actions artifacts (and publish to GitHub Pages once Pages is enabled).*
 
