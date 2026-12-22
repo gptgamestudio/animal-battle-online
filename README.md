@@ -1,14 +1,31 @@
 # Animal Battle Online
 
+![Animal Battle Online — Solar Lion vs Titan Elephant](./docs/store/feature-graphic.jpg)
+
 2.5D armored animal fighting game built with **Kotlin / Jetpack Compose**, a pure Kotlin `:combat-core` module, **Firebase Cloud Functions (Node.js 22 / TypeScript)**, and **Cloud Firestore**.
 
 ---
 
-## Test APK Download & Current Playability Status
+## Featured Fighters & Play Store Visuals
 
-| Field | Value |
+![Animal Battle Online — 10 Wild Fighters Lineup](./docs/store/fighter-roster.jpg)
+
+| Solar Lion | Titan Elephant |
+| :---: | :---: |
+| ![Solar Lion Portrait](./app/src/main/res/drawable-nodpi/lion_portrait.png) | ![Titan Elephant Portrait](./app/src/main/res/drawable-nodpi/elephant_portrait.png) |
+| Striker • 16 Sprite Sheets | Bruiser • 16 Sprite Sheets |
+
+---
+
+## Test APK Download & Links
+
+| Resource | Link / Location |
 | --- | --- |
-| File in File Explorer | `ANIMAL_BATTLE_ONLINE_TEST.apk` (root directory, gitignored) |
+| **GitHub CI Debug APK (Auto-Updated)** | [Open CI Runs](https://github.com/gptgamestudio/animal-battle-online/actions/workflows/ci.yml) → click latest green run → Artifacts → **`animal-battle-online-debug-apk`** |
+| **Pages Bundle (APK + Sitemap + `app-ads.txt`)** | [Open Auto-Build Runs](https://github.com/gptgamestudio/animal-battle-online/actions/workflows/auto-deploy-pages.yml) → Artifacts → **`animal-battle-online-pages-bundle`** |
+| **Official Signed Releases** | [GitHub Releases](https://github.com/gptgamestudio/animal-battle-online/releases) *(populated when a `v*.*.*` tag is pushed)* |
+| **GitHub Pages Portal URL** | `https://gptgamestudio.github.io/animal-battle-online/` *(live once enabled in Settings → Pages → Source: GitHub Actions)* |
+| **Local AI Studio File Explorer** | `ANIMAL_BATTLE_ONLINE_TEST.apk` (root directory, gitignored) |
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
 | File Size | ~48 MB |
