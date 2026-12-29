@@ -82,12 +82,21 @@ fun StageBackdrop(
             // Independent living environmental layers over ALL 6 arenas
             drawLivingArenaLayers(stage, w, h, groundY, animTimeSec, quality, scratch.primaryPath)
 
-            // Stage floor horizon line & arcade energy border
+            // Colorful arcade spotlights, center emblem & glowing corner boundary rails
+            drawArenaSpotlightAndRails(stage, w, h, groundY, animTimeSec, quality, scratch.primaryPath)
+
+            // Dual-layer glowing stage floor horizon line
             drawLine(
-                color = stage.accentColor.copy(alpha = 0.48f),
+                color = stage.accentColor.copy(alpha = 0.58f),
                 start = Offset(0f, groundY),
                 end = Offset(w, groundY),
-                strokeWidth = 3f
+                strokeWidth = 5f
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.35f),
+                start = Offset(0f, groundY),
+                end = Offset(w, groundY),
+                strokeWidth = 1.6f
             )
 
             // Ambient foreground particles (embers, snow, dust, fireflies, sand, spray)

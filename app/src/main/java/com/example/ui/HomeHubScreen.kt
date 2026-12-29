@@ -99,10 +99,20 @@ fun HomeHubScreen(
     val rankedPreSeasonBadge = stringResource(R.string.abo_ranked_pre_season_badge)
     val rankedEqualStatsNote = stringResource(R.string.abo_ranked_equal_stats_note)
 
+    val activeAnimalAccent = Color(spec.accentColorHex)
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianArena)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        activeAnimalAccent.copy(alpha = 0.16f),
+                        Color(0xFF111827),
+                        ObsidianArena
+                    )
+                )
+            )
     ) {
         val isNarrow = maxWidth < 360.dp
         val useStackedHeader = maxWidth < 420.dp
@@ -319,7 +329,7 @@ fun HomeHubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 160.dp)
-                        .border(1.5.dp, ArcadeAmber.copy(alpha = 0.72f), RoundedCornerShape(20.dp))
+                        .border(2.dp, activeAnimalAccent.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
                         .clickable(onClick = onOpenRoster)
                         .testTag("active_fighter_card")
                 ) {
@@ -338,7 +348,7 @@ fun HomeHubScreen(
                                         colors = listOf(
                                             Color(0xF20B0E14),
                                             Color(0xCC0B0E14),
-                                            Color(0x730B0E14)
+                                            activeAnimalAccent.copy(alpha = 0.24f)
                                         )
                                     )
                                 )
@@ -350,12 +360,30 @@ fun HomeHubScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "ACTIVE FIGHTER",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ArcadeAmber,
-                                    maxLines = 1
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "ACTIVE FIGHTER",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = activeAnimalAccent,
+                                        maxLines = 1
+                                    )
+                                    Surface(
+                                        color = ObsidianArena.copy(alpha = 0.72f),
+                                        shape = RoundedCornerShape(999.dp),
+                                        border = BorderStroke(0.8.dp, activeAnimalAccent.copy(alpha = 0.6f))
+                                    ) {
+                                        Text(
+                                            text = "AUTO LANDSCAPE",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.82f),
+                                            color = SolarGold,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = activeAnimal.displayName.uppercase(),
                                     style = if (isNarrow) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
@@ -370,7 +398,7 @@ fun HomeHubScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(6.dp))
+                                Spacer(Modifier.height(5.dp))
                                 Text(
                                     text = "HP ${computed.maxHp}  •  ATK ${computed.attack}  •  SPD ${computed.speed}",
                                     style = MaterialTheme.typography.labelMedium,
@@ -378,7 +406,15 @@ fun HomeHubScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "SUPER: ${spec.specialName}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = activeAnimalAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(6.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Tune,
@@ -404,13 +440,13 @@ fun HomeHubScreen(
                                     .background(
                                         Brush.radialGradient(
                                             colors = listOf(
-                                                ArcadeAmber.copy(alpha = 0.28f),
+                                                activeAnimalAccent.copy(alpha = 0.34f),
                                                 CharcoalPanel.copy(alpha = 0.90f),
                                                 ObsidianArena.copy(alpha = 0.96f)
                                             )
                                         )
                                     )
-                                    .border(2.dp, ArcadeAmber, CircleShape)
+                                    .border(2.5.dp, activeAnimalAccent, CircleShape)
                                     .testTag("active_fighter_portrait"),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -563,23 +599,48 @@ private fun GameModeActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .border(1.5.dp, accent.copy(alpha = 0.62f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = hPad, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(accent.copy(alpha = 0.16f), Color.Transparent)
+                    )
+                )
         ) {
             Box(
                 modifier = Modifier
-                    .size(iconBoxSize)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
+                    .matchParentSize()
+                    .align(Alignment.CenterStart)
+                    .background(
+                        Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0.0f to accent,
+                                0.018f to accent,
+                                0.0181f to Color.Transparent,
+                                1.0f to Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = hPad + 4.dp, end = hPad, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(iconBoxSize)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accent.copy(alpha = 0.22f))
+                        .border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
@@ -637,12 +698,13 @@ private fun GameModeActionCard(
                 )
             }
             Spacer(Modifier.width(10.dp))
-            Icon(
-                imageVector = Icons.Default.SportsMma,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(22.dp)
-            )
+                Icon(
+                    imageVector = Icons.Default.SportsMma,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }

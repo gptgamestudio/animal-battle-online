@@ -29,7 +29,7 @@
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
 | File Size | ~47 MB |
-| SHA-256 | `dda107d1b42c649f2192ad813db4805b8d211d2e56196c9c5ed4ec7e25b4b82c` |
+| SHA-256 | `507a1e81bb9ec3a7ca6575b6955ef002ab24aedd4668408d8bf0ad4649668314` |
 | Built From | Latest source including **Auto Arena** smart fighter-stage picker (default ON), **Owner Gmail-only** `/appConfig/global` controls & rules (`gptgamestudioph@gmail.com`), live green online player counter (`OnlineNowPill`), clickable `FIGHT ONLINE` button, Play Store key art, sprite portraits, `AuthManager` clean-CI fix, and startup crash fix |
 
 ### Install on Android Device

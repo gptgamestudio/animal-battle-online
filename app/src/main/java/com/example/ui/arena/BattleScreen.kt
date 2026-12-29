@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,19 +21,26 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -76,9 +84,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.battle.BattlePhase
 import com.example.battle.BattleState
+import com.example.battle.FighterActionState
 import com.example.battle.FighterRuntimeState
 import com.example.battle.MatchOutcomeSummary
 import com.example.battle.ProjectileWave
+import com.example.model.AnimalCatalog
 import com.example.model.AnimalId
 import com.example.model.GameMode
 import com.example.ui.theme.ArcadeAmber
@@ -251,6 +261,30 @@ fun BattleScreen(
                             p2VisualOffsetPx = p2EntranceOffset
                         )
 
+                        // High-speed arcade afterimage trails behind fast/skill/super fighters
+                        drawFighterSpeedAfterimages(
+                            fighter = battle.p1,
+                            arenaWidthPx = w,
+                            groundYPx = metrics.groundY,
+                            scale = metrics.scale,
+                            jumpLiftScale = metrics.jumpLiftScale,
+                            horizontalMarginPx = metrics.horizontalMarginPx,
+                            animTimeSec = animTime,
+                            quality = effectsQuality,
+                            visualOffsetXPx = p1EntranceOffset
+                        )
+                        drawFighterSpeedAfterimages(
+                            fighter = battle.p2,
+                            arenaWidthPx = w,
+                            groundYPx = metrics.groundY,
+                            scale = metrics.scale,
+                            jumpLiftScale = metrics.jumpLiftScale,
+                            horizontalMarginPx = metrics.horizontalMarginPx,
+                            animTimeSec = animTime,
+                            quality = effectsQuality,
+                            visualOffsetXPx = p2EntranceOffset
+                        )
+
                         drawFighterInArena(
                             fighter = battle.p1,
                             arenaWidthPx = w,
@@ -305,29 +339,19 @@ fun BattleScreen(
                             val sx = metrics.horizontalMarginPx + (spark.x / 1000f) * usableWidth
                             val sy = metrics.groundY - spark.y * metrics.jumpLiftScale
                             val ratio = (spark.lifeSec / spark.maxLifeSec).coerceIn(0f, 1f)
-                            val r = spark.radius * metrics.scale * (1.25f - ratio * 0.4f)
-                            if (spark.isBlockSpark) {
-                                drawCircle(
-                                    color = Color(spark.colorHex).copy(alpha = ratio),
-                                    radius = r,
-                                    center = Offset(sx, sy),
-                                    style = Stroke(width = 6f)
-                                )
-                            } else {
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(Color.White.copy(alpha = ratio), Color(spark.colorHex).copy(alpha = ratio), Color.Transparent),
-                                        center = Offset(sx, sy),
-                                        radius = r
-                                    ),
-                                    radius = r,
-                                    center = Offset(sx, sy)
-                                )
-                            }
+                            val r = spark.radius * metrics.scale * (1.28f - ratio * 0.36f)
+                            drawImpactBurstAndRings(
+                                center = Offset(sx, sy),
+                                radius = r,
+                                color = Color(spark.colorHex),
+                                ratio = ratio,
+                                isBlockSpark = spark.isBlockSpark,
+                                scale = metrics.scale
+                            )
                         }
                     }
 
-                    // Floating Damage / Combo / Super Name Callouts (scaled dynamically to actual viewport)
+                    // Floating Damage / Combo / Super Name Callouts (high-contrast arcade pills)
                     if (battle.callouts.isNotEmpty()) {
                         BoxWithConstraints(
                             modifier = Modifier
@@ -340,21 +364,30 @@ fun BattleScreen(
                                 val xFrac = (callout.x / 1000f).coerceIn(0.08f, 0.78f)
                                 val yFrac = (ARENA_GROUND_FRACTION - 0.14f - (callout.y / 380f) * 0.45f)
                                     .coerceIn(0.24f, ARENA_GROUND_FRACTION - 0.08f)
-                                Text(
-                                    text = callout.text,
-                                    color = Color(callout.colorHex),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = (16f * callout.scale).sp
-                                    ),
+                                val calloutColor = Color(callout.colorHex)
+                                Surface(
+                                    color = ObsidianArena.copy(alpha = 0.76f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.2.dp, calloutColor.copy(alpha = 0.85f)),
                                     modifier = Modifier
                                         .align(Alignment.TopStart)
                                         .offset {
                                             IntOffset(
-                                                x = (xFrac * maxW * 0.88f).roundToInt(),
+                                                x = (xFrac * maxW * 0.86f).roundToInt(),
                                                 y = (yFrac * maxH).roundToInt()
                                             )
                                         }
-                                )
+                                ) {
+                                    Text(
+                                        text = callout.text,
+                                        color = calloutColor,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontSize = (14.5f * callout.scale).coerceIn(13f, 24f).sp,
+                                            fontWeight = FontWeight.Black
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -483,47 +516,13 @@ fun BattleScreen(
             )
         }
 
-        // Pause Overlay
+        // Pause / Exit / Resume Overlay + Active Animal Move Guide
         if (isPaused && outcome == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xBB000000)),
-                contentAlignment = Alignment.Center
-            ) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CharcoalPanel),
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier
-                        .fillMaxWidth(0.84f)
-                        .border(2.dp, ArcadeAmber, RoundedCornerShape(20.dp))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("PAUSED", style = MaterialTheme.typography.displayMedium, color = ArcadeAmber)
-                        Text(
-                            "${battle.stage.title} • ${battle.mode.title}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(
-                            onClick = { battleViewModel.togglePause() },
-                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("resume_battle_button")
-                        ) {
-                            Text("RESUME FIGHT")
-                        }
-                        OutlinedButton(
-                            onClick = onExitBattle,
-                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("exit_battle_button")
-                        ) {
-                            Text("LEAVE ARENA")
-                        }
-                    }
-                }
-            }
+            BattlePauseOverlay(
+                battle = battle,
+                onResume = { battleViewModel.togglePause() },
+                onExit = onExitBattle
+            )
         }
 
         // Post-Match Victory / Defeat Overlay
@@ -725,24 +724,46 @@ private fun ArcadeTopHud(
                 modifier = Modifier.padding(horizontal = 6.dp)
             ) {
                 Surface(
-                    color = CharcoalPanel.copy(alpha = 0.92f),
+                    color = CharcoalPanel.copy(alpha = 0.94f),
                     shape = RoundedCornerShape(10.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, ArcadeAmber)
+                    border = BorderStroke(
+                        2.dp,
+                        if (battle.roundTimerSec <= 30f && battle.mode != GameMode.TRAINING) CrimsonStrike else ArcadeAmber
+                    )
                 ) {
                     Text(
                         text = if (battle.mode == GameMode.TRAINING) "∞" else formatMatchClock(battle.roundTimerSec),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
                         color = if (battle.roundTimerSec <= 30f && battle.mode != GameMode.TRAINING) CrimsonStrike else SolarGold,
                         modifier = Modifier
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
                             .testTag("match_timer_text")
                     )
                 }
-                Text(
-                    text = "ROUND ${battle.roundNumber}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "R${battle.roundNumber}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = Color.White
+                    )
+                    if (battle.mode.online) {
+                        Surface(
+                            color = EmeraldOnline.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(0.8.dp, EmeraldOnline)
+                        ) {
+                            Text(
+                                text = "LIVE",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Black),
+                                color = EmeraldOnline,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             // AI / Player 2 HUD (Upper Right)
@@ -756,13 +777,16 @@ private fun ArcadeTopHud(
                 modifier = Modifier.weight(1f)
             )
 
+            Spacer(Modifier.width(4.dp))
             IconButton(
                 onClick = onPause,
                 modifier = Modifier
                     .size(48.dp)
+                    .background(CharcoalPanel.copy(alpha = 0.85f), CircleShape)
+                    .border(1.2.dp, ArcadeAmber.copy(alpha = 0.72f), CircleShape)
                     .testTag("pause_battle_button")
             ) {
-                Icon(Icons.Default.Pause, contentDescription = "Pause Battle", tint = Color.White)
+                Icon(Icons.Default.Pause, contentDescription = "Pause Battle", tint = SolarGold)
             }
         }
     }
@@ -778,13 +802,18 @@ private fun FighterHudSide(
     barTestTag: String,
     modifier: Modifier = Modifier
 ) {
+    val spec = AnimalCatalog.byId(fighter.animalId)
+    val signatureAccent = Color(spec.accentColorHex)
     val targetHpFraction = (fighter.hp.toFloat() / fighter.maxHp.coerceAtLeast(1)).coerceIn(0f, 1f)
     val smoothHpFraction by animateFloatAsState(targetValue = targetHpFraction, label = "hp_smooth")
     val trailFraction = (fighter.trailingHp / fighter.maxHp.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val barColor = when {
-        smoothHpFraction > 0.5f -> HealthGreen
-        smoothHpFraction > 0.25f -> HealthYellow
-        else -> HealthRed
+    val isTakingHit = fighter.action == FighterActionState.HIT_STUN ||
+        fighter.action == FighterActionState.KNOCKDOWN ||
+        (trailFraction - smoothHpFraction) > 0.04f
+    val barGradient = when {
+        smoothHpFraction > 0.5f -> listOf(EmeraldOnline, HealthGreen)
+        smoothHpFraction > 0.25f -> listOf(ArcadeAmber, HealthYellow)
+        else -> listOf(CrimsonStrike, HealthRed)
     }
 
     Column(
@@ -802,16 +831,16 @@ private fun FighterHudSide(
                     animTimeSec = animTime,
                     spriteCache = spriteCache,
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(CharcoalPanel)
-                        .border(1.5.dp, ArcadeAmber, CircleShape)
+                        .border(2.dp, signatureAccent, CircleShape)
                 )
                 Spacer(Modifier.width(5.dp))
             }
             Text(
-                text = fighter.name,
-                style = MaterialTheme.typography.labelLarge,
+                text = fighter.name.uppercase(),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -824,24 +853,28 @@ private fun FighterHudSide(
                     animTimeSec = animTime,
                     spriteCache = spriteCache,
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(CharcoalPanel)
-                        .border(1.5.dp, CrimsonStrike, CircleShape)
+                        .border(2.dp, signatureAccent, CircleShape)
                 )
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
 
-        // Health bar with smooth transition and delayed damage trail
+        // Arcade health bar with delayed amber/white damage trail and hit flash rim
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(15.dp)
+                .height(16.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xCC111827))
-                .border(1.5.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .background(Color(0xE60B0F19))
+                .border(
+                    width = if (isTakingHit) 2.2.dp else 1.5.dp,
+                    color = if (isTakingHit) Color.White else signatureAccent.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(6.dp)
+                )
                 .testTag(barTestTag)
         ) {
             Box(
@@ -849,30 +882,69 @@ private fun FighterHudSide(
                     .fillMaxHeight()
                     .fillMaxWidth(trailFraction)
                     .align(if (alignLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                    .background(CrimsonStrike)
+                    .background(
+                        Brush.horizontalGradient(listOf(CrimsonStrike, SolarGold.copy(alpha = 0.9f)))
+                    )
             )
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(smoothHpFraction)
                     .align(if (alignLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                    .background(barColor)
+                    .background(Brush.horizontalGradient(barGradient))
+            )
+            // Subtle glossy top arcade sheen line
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(smoothHpFraction)
+                    .height(3.dp)
+                    .align(if (alignLeft) Alignment.TopStart else Alignment.TopEnd)
+                    .background(Color.White.copy(alpha = 0.35f))
             )
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (!alignLeft && fighter.comboCount >= 2) {
+                Surface(
+                    color = signatureAccent.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, signatureAccent)
+                ) {
+                    Text(
+                        text = "${fighter.comboCount} HITS!",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, fontWeight = FontWeight.Black),
+                        color = SolarGold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+            }
             for (r in 1..2) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(10.dp)
                         .clip(CircleShape)
                         .background(if (roundWins >= r) SolarGold else Color(0xFF334155))
+                        .border(1.dp, if (roundWins >= r) Color.White else SteelBorder, CircleShape)
                 )
+            }
+            if (alignLeft && fighter.comboCount >= 2) {
+                Surface(
+                    color = signatureAccent.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, signatureAccent)
+                ) {
+                    Text(
+                        text = "${fighter.comboCount} HITS!",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, fontWeight = FontWeight.Black),
+                        color = SolarGold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
             }
         }
     }
@@ -1039,6 +1111,7 @@ private fun ArcadeControlsDeck(
                 controlsLocked = controlsLocked,
                 pressedButtons = pressedButtons,
                 holdingForward = holdingForward,
+                superReady = p1.superMeter >= 50,
                 skill1CooldownSec = p1.skill1CooldownSec,
                 skill2CooldownSec = p1.skill2CooldownSec,
                 dodgeCooldownSec = p1.dodgeCooldownSec,
@@ -1299,6 +1372,7 @@ private fun CrossActionButtonsPad(
     controlsLocked: Boolean,
     pressedButtons: PressedActionButtons,
     holdingForward: Boolean,
+    superReady: Boolean,
     skill1CooldownSec: Float,
     skill2CooldownSec: Float,
     dodgeCooldownSec: Float,
@@ -1315,6 +1389,7 @@ private fun CrossActionButtonsPad(
     val labelB = when {
         holdingForward && skill2CooldownSec > 0f -> "${"%.1f".format(skill2CooldownSec)}s"
         holdingForward -> "SK2"
+        superReady -> "KICK/★"
         else -> "KICK"
     }
     Layout(
@@ -1327,28 +1402,31 @@ private fun CrossActionButtonsPad(
                 baseColor = if (holdingForward && skill1CooldownSec <= 0f) SolarGold else ArcadeAmber,
                 isPressed = pressedButtons.c,
                 enabled = !controlsLocked,
+                highlighted = holdingForward && skill1CooldownSec <= 0f,
                 diameter = buttonDiameter,
                 testTag = "btn_action_c",
                 onPressedChanged = { if (!controlsLocked) onButtonCChanged(it) else onButtonCChanged(false) }
             )
-            // Child 1: A — Middle Left / Jump + Attack
+            // Child 1: A — Middle Left / Jump + Attack (A+B = Super when 50%+)
             CircularArcadeActionButton(
                 letter = "A",
-                actionLabel = "JMP+ATK",
+                actionLabel = if (superReady) "JMP/★" else "JMP+ATK",
                 baseColor = CobaltGuard,
                 isPressed = pressedButtons.a,
                 enabled = !controlsLocked,
+                highlighted = superReady,
                 diameter = buttonDiameter,
                 testTag = "btn_action_a",
                 onPressedChanged = { if (!controlsLocked) onButtonAChanged(it) else onButtonAChanged(false) }
             )
-            // Child 2: B — Middle Right / Kick (or Forward + B = Skill 2)
+            // Child 2: B — Middle Right / Kick (or Forward + B = Skill 2; A+B = Super when 50%+)
             CircularArcadeActionButton(
                 letter = "B",
                 actionLabel = labelB,
                 baseColor = if (holdingForward && skill2CooldownSec <= 0f) Color(0xFFFB7185) else CrimsonStrike,
                 isPressed = pressedButtons.b,
                 enabled = !controlsLocked,
+                highlighted = superReady || (holdingForward && skill2CooldownSec <= 0f),
                 diameter = buttonDiameter,
                 testTag = "btn_action_b",
                 onPressedChanged = { if (!controlsLocked) onButtonBChanged(it) else onButtonBChanged(false) }
@@ -1360,6 +1438,7 @@ private fun CrossActionButtonsPad(
                 baseColor = EmeraldOnline,
                 isPressed = pressedButtons.d,
                 enabled = !controlsLocked && dodgeCooldownSec <= 0f,
+                highlighted = false,
                 diameter = buttonDiameter,
                 testTag = "btn_action_d",
                 onPressedChanged = { if (!controlsLocked) onButtonDChanged(it) else onButtonDChanged(false) }
@@ -1406,13 +1485,18 @@ private fun CircularArcadeActionButton(
     baseColor: Color,
     isPressed: Boolean,
     enabled: Boolean,
+    highlighted: Boolean = false,
     diameter: Dp,
     testTag: String,
     onPressedChanged: (Boolean) -> Unit
 ) {
     val scaleFactor by animateFloatAsState(targetValue = if (isPressed) 0.90f else 1f, label = "btn_scale_$letter")
     val effectiveColor = if (enabled) baseColor else Color(0xFF475569)
-    val ringColor = if (isPressed) Color.White else effectiveColor
+    val ringColor = when {
+        isPressed -> Color.White
+        highlighted && enabled -> SolarGold
+        else -> effectiveColor
+    }
 
     Box(
         modifier = Modifier
@@ -1422,13 +1506,13 @@ private fun CircularArcadeActionButton(
             .background(
                 Brush.radialGradient(
                     colors = if (isPressed) {
-                        listOf(Color.White.copy(alpha = 0.85f), effectiveColor)
+                        listOf(Color.White.copy(alpha = 0.90f), effectiveColor)
                     } else {
-                        listOf(effectiveColor.copy(alpha = 0.92f), effectiveColor.copy(alpha = 0.52f))
+                        listOf(effectiveColor.copy(alpha = 0.95f), effectiveColor.copy(alpha = 0.48f))
                     }
                 )
             )
-            .border(2.5.dp, ringColor, CircleShape)
+            .border(if (highlighted && enabled) 3.dp else 2.5.dp, ringColor, CircleShape)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1586,3 +1670,283 @@ private fun RewardStatRow(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.titleMedium, color = SolarGold)
     }
 }
+
+@Composable
+private fun BattlePauseOverlay(
+    battle: BattleState,
+    onResume: () -> Unit,
+    onExit: () -> Unit
+) {
+    val spec = AnimalCatalog.byId(battle.p1.animalId)
+    val accent = Color(spec.accentColorHex)
+    val isOnline = battle.mode.online
+    var confirmForfeit by remember(battle.mode) { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xCC060910))
+            .testTag("battle_pause_overlay"),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CharcoalPanel),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 720.dp)
+                .heightIn(max = 360.dp)
+                .border(2.dp, accent, RoundedCornerShape(20.dp))
+        ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val twoColumn = maxWidth >= 480.dp
+                if (twoColumn) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PauseActionsColumn(
+                            battle = battle,
+                            isOnline = isOnline,
+                            confirmForfeit = confirmForfeit,
+                            onResume = onResume,
+                            onRequestExit = {
+                                if (isOnline && !confirmForfeit) confirmForfeit = true else onExit()
+                            },
+                            onCancelExit = { confirmForfeit = false },
+                            modifier = Modifier.weight(0.46f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(220.dp)
+                                .background(SteelBorder)
+                        )
+                        FighterMoveGuideColumn(
+                            fighterName = battle.p1.name,
+                            spec = spec,
+                            accent = accent,
+                            modifier = Modifier
+                                .weight(0.54f)
+                                .verticalScroll(rememberScrollState())
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PauseActionsColumn(
+                            battle = battle,
+                            isOnline = isOnline,
+                            confirmForfeit = confirmForfeit,
+                            onResume = onResume,
+                            onRequestExit = {
+                                if (isOnline && !confirmForfeit) confirmForfeit = true else onExit()
+                            },
+                            onCancelExit = { confirmForfeit = false },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        FighterMoveGuideColumn(
+                            fighterName = battle.p1.name,
+                            spec = spec,
+                            accent = accent,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PauseActionsColumn(
+    battle: BattleState,
+    isOnline: Boolean,
+    confirmForfeit: Boolean,
+    onResume: () -> Unit,
+    onRequestExit: () -> Unit,
+    onCancelExit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = if (isOnline) "MATCH MENU" else "PAUSED",
+            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+            color = ArcadeAmber
+        )
+        Surface(
+            color = (if (isOnline) CrimsonStrike else EmeraldOnline).copy(alpha = 0.16f),
+            shape = RoundedCornerShape(999.dp),
+            border = BorderStroke(1.dp, if (isOnline) CrimsonStrike else EmeraldOnline),
+            modifier = Modifier.testTag("pause_mode_status_pill")
+        ) {
+            Text(
+                text = if (isOnline) "ONLINE • Match stays live" else "OFFLINE • Timer frozen",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (isOnline) SolarGold else EmeraldOnline,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+        }
+        Text(
+            text = "${battle.stage.title} • ${battle.mode.title}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Button(
+            onClick = onResume,
+            colors = ButtonDefaults.buttonColors(containerColor = EmeraldOnline, contentColor = ObsidianArena),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("resume_battle_button")
+        ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("RESUME FIGHT", fontWeight = FontWeight.Black)
+        }
+        if (confirmForfeit) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onCancelExit,
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("cancel_forfeit_button")
+                ) {
+                    Text("STAY")
+                }
+                Button(
+                    onClick = onRequestExit,
+                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonStrike, contentColor = Color.White),
+                    modifier = Modifier.weight(1.2f).height(48.dp).testTag("exit_battle_button")
+                ) {
+                    Text("FORFEIT", fontWeight = FontWeight.Bold)
+                }
+            }
+        } else {
+            OutlinedButton(
+                onClick = onRequestExit,
+                border = BorderStroke(1.5.dp, CrimsonStrike.copy(alpha = 0.85f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("exit_battle_button")
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = null,
+                    tint = CrimsonStrike,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isOnline) "LEAVE & FORFEIT" else "LEAVE ARENA",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FighterMoveGuideColumn(
+    fighterName: String,
+    spec: com.example.model.AnimalSpec,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.testTag("pause_move_guide"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "${fighterName.uppercase()} MOVES",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                color = accent.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(6.dp)
+            ) {
+                Text(
+                    text = spec.archetype,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SolarGold,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    maxLines = 1
+                )
+            }
+        }
+        MoveGuideRow(input = "C", name = spec.basic1Name, color = ArcadeAmber)
+        MoveGuideRow(input = "B", name = spec.basic2Name, color = CrimsonStrike)
+        MoveGuideRow(input = "FWD + C", name = spec.skill1Name ?: "Skill 1", color = SolarGold)
+        MoveGuideRow(input = "FWD + B", name = spec.skill2Name ?: "Skill 2", color = Color(0xFFFB7185))
+        MoveGuideRow(input = "A + B (50%)", name = spec.specialName, color = CobaltGuard)
+        MoveGuideRow(input = "D / ◄", name = "Dodge / Guard • A = Jump+Atk", color = EmeraldOnline)
+    }
+}
+
+@Composable
+private fun MoveGuideRow(
+    input: String,
+    name: String,
+    color: Color
+) {
+    Surface(
+        color = ObsidianArena.copy(alpha = 0.78f),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                color = color.copy(alpha = 0.22f),
+                shape = RoundedCornerShape(6.dp)
+            ) {
+                Text(
+                    text = input,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black, fontSize = 9.5.sp),
+                    color = color,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    maxLines = 1
+                )
+            }
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+

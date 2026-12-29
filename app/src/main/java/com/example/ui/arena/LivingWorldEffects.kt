@@ -769,3 +769,242 @@ private fun DrawScope.drawFighterGroundReactions(
         }
     }
 }
+
+/**
+ * Draws sweeping colorful stadium spotlight beams, subtle center emblem, and glowing left/right
+ * boundary rails so the 2D fighting stage feels like a high-energy arcade arena.
+ */
+fun DrawScope.drawArenaSpotlightAndRails(
+    stage: ArenaStage,
+    w: Float,
+    h: Float,
+    groundY: Float,
+    animTimeSec: Float,
+    quality: ArenaEffectsQuality,
+    scratchPath: Path? = null
+) {
+    val accent = Color(stage.accentColorHex)
+    val railPulse = 0.42f + 0.25f * abs(sin(animTimeSec * 2.2f))
+
+    // Left & right sweeping diagonal spotlight beams behind fighters
+    val beamCount = if (quality == ArenaEffectsQuality.LOW) 2 else 3
+    for (i in 0 until beamCount) {
+        val originX = when (i) {
+            0 -> w * 0.16f
+            1 -> w * 0.84f
+            else -> w * 0.50f
+        }
+        val sweep = sin(animTimeSec * (0.55f + i * 0.18f) + i * 1.9f) * w * 0.12f
+        val topHalf = 18f + i * 4f
+        val bottomHalf = 74f + i * 12f
+        val targetX = originX + sweep
+        val beamColor = if (i % 2 == 0) accent else Color.White
+        val path = scratchPath?.apply { reset() } ?: Path()
+        path.moveTo(originX - topHalf, 0f)
+        path.lineTo(originX + topHalf, 0f)
+        path.lineTo(targetX + bottomHalf, groundY)
+        path.lineTo(targetX - bottomHalf, groundY)
+        path.close()
+        drawPath(
+            path = path,
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    beamColor.copy(alpha = 0.11f),
+                    beamColor.copy(alpha = 0.04f),
+                    Color.Transparent
+                ),
+                startY = 0f,
+                endY = groundY
+            )
+        )
+    }
+
+    // Center fighting ring floor emblem (subtle glowing diamond oval)
+    drawOval(
+        color = accent.copy(alpha = 0.16f * railPulse + 0.08f),
+        topLeft = Offset(w * 0.5f - 108f, groundY - 8f),
+        size = Size(216f, 22f),
+        style = Stroke(width = 2.6f)
+    )
+
+    // Left & right glowing arena corner boundary energy rails
+    val railHeight = h * 0.42f
+    for (isLeft in listOf(true, false)) {
+        val edgeX = if (isLeft) 4f else w - 4f
+        drawLine(
+            color = accent.copy(alpha = railPulse),
+            start = Offset(edgeX, groundY),
+            end = Offset(edgeX, (groundY - railHeight).coerceAtLeast(0f)),
+            strokeWidth = 5f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color.White.copy(alpha = railPulse * 0.55f),
+            start = Offset(edgeX, groundY),
+            end = Offset(edgeX, (groundY - railHeight * 0.65f).coerceAtLeast(0f)),
+            strokeWidth = 2f,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/**
+ * Draws vibrant arcade speed-lines and translucent neon afterimage silhouettes behind fast-moving,
+ * dashing, dodging, skill, or super-attacking animal fighters.
+ */
+fun DrawScope.drawFighterSpeedAfterimages(
+    fighter: FighterRuntimeState,
+    arenaWidthPx: Float,
+    groundYPx: Float,
+    scale: Float,
+    jumpLiftScale: Float,
+    horizontalMarginPx: Float,
+    animTimeSec: Float,
+    quality: ArenaEffectsQuality,
+    visualOffsetXPx: Float = 0f
+) {
+    val isHighEnergyAction = fighter.action == FighterActionState.RUN_DASH ||
+        fighter.action == FighterActionState.DODGE ||
+        fighter.action == FighterActionState.SKILL_1 ||
+        fighter.action == FighterActionState.SKILL_2 ||
+        fighter.action == FighterActionState.SPECIAL_ATTACK ||
+        fighter.action == FighterActionState.FINISHER ||
+        fighter.action == FighterActionState.JUMP_ATTACK ||
+        abs(fighter.vx) > 220f
+    if (!isHighEnergyAction) return
+
+    val profile = fighterIdleProfile(fighter.animalId)
+    val primary = Color(profile.auraColorHex)
+    val secondary = Color(profile.secondaryAuraColorHex)
+    val usableWidth = (arenaWidthPx - 2f * horizontalMarginPx).coerceAtLeast(1f)
+    val px = horizontalMarginPx + (fighter.x / 1000f) * usableWidth + visualOffsetXPx
+    val py = groundYPx - fighter.y * jumpLiftScale
+    val trailDir = when {
+        fighter.vx > 20f -> -1f
+        fighter.vx < -20f -> 1f
+        fighter.facingRight -> -1f
+        else -> 1f
+    }
+    val ghostCount = if (quality == ArenaEffectsQuality.LOW) 2 else 3
+    val isSuper = fighter.action == FighterActionState.SPECIAL_ATTACK ||
+        fighter.action == FighterActionState.FINISHER
+
+    for (i in 1..ghostCount) {
+        val alpha = ((0.34f - i * 0.08f) * if (isSuper) 1.35f else 1f).coerceIn(0.06f, 0.45f)
+        val gx = px + trailDir * (i * 22f * scale)
+        val gy = py - 66f * scale
+        val gw = (if (isSuper) 62f else 52f) * scale
+        val gh = (if (isSuper) 118f else 104f) * scale
+        drawOval(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    (if (i % 2 == 1) primary else secondary).copy(alpha = alpha),
+                    secondary.copy(alpha = alpha * 0.45f),
+                    Color.Transparent
+                ),
+                startY = gy - gh * 0.5f,
+                endY = gy + gh * 0.5f
+            ),
+            topLeft = Offset(gx - gw * 0.5f, gy - gh * 0.5f),
+            size = Size(gw, gh)
+        )
+    }
+
+    // Crisp horizontal arcade motion streaks
+    val streakCount = if (quality == ArenaEffectsQuality.LOW) 2 else 4
+    for (s in 0 until streakCount) {
+        val yOffset = (26f + s * 28f) * scale
+        val flicker = 0.45f + 0.55f * abs(sin(animTimeSec * 22f + s * 1.4f))
+        val len = (54f + (s % 2) * 26f) * scale * (if (isSuper) 1.35f else 1f)
+        drawLine(
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    primary.copy(alpha = 0.72f * flicker),
+                    Color.Transparent
+                ),
+                startX = px,
+                endX = px + trailDir * len
+            ),
+            start = Offset(px + trailDir * 8f * scale, py - yOffset),
+            end = Offset(px + trailDir * len, py - yOffset),
+            strokeWidth = (if (isSuper) 4.2f else 2.8f) * scale,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/**
+ * Draws a bright arcade starburst + expanding shockwave ring for hit and block impacts.
+ */
+fun DrawScope.drawImpactBurstAndRings(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    ratio: Float,
+    isBlockSpark: Boolean,
+    scale: Float
+) {
+    val clamped = ratio.coerceIn(0f, 1f)
+    if (isBlockSpark) {
+        // Hexagonal/concentric energy guard shield ripple
+        drawCircle(
+            color = color.copy(alpha = clamped * 0.9f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 6f * scale.coerceAtLeast(0.7f))
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = clamped * 0.7f),
+            radius = radius * 0.65f,
+            center = center,
+            style = Stroke(width = 3f * scale.coerceAtLeast(0.7f))
+        )
+        return
+    }
+
+    // Bright radial core flare
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = clamped),
+                color.copy(alpha = clamped * 0.92f),
+                Color.Transparent
+            ),
+            center = center,
+            radius = radius
+        ),
+        radius = radius,
+        center = center
+    )
+
+    // Expanding outer impact ring
+    val ringRadius = radius * (1.15f + (1f - clamped) * 0.65f)
+    drawCircle(
+        color = color.copy(alpha = clamped * 0.78f),
+        radius = ringRadius,
+        center = center,
+        style = Stroke(width = (3.5f * clamped + 1.2f) * scale.coerceAtLeast(0.7f))
+    )
+
+    // 8-point comic starburst spikes
+    val spikeCount = 8
+    for (i in 0 until spikeCount) {
+        val angle = i * (2.0 * PI / spikeCount) + (1f - clamped) * 0.45
+        val rInner = radius * 0.25f
+        val rOuter = radius * (if (i % 2 == 0) 1.55f else 1.05f)
+        drawLine(
+            color = (if (i % 2 == 0) Color.White else color).copy(alpha = clamped * 0.95f),
+            start = Offset(
+                center.x + cos(angle).toFloat() * rInner,
+                center.y + sin(angle).toFloat() * rInner
+            ),
+            end = Offset(
+                center.x + cos(angle).toFloat() * rOuter,
+                center.y + sin(angle).toFloat() * rOuter
+            ),
+            strokeWidth = (if (i % 2 == 0) 4.2f else 2.6f) * scale.coerceAtLeast(0.7f),
+            cap = StrokeCap.Round
+        )
+    }
+}
+
