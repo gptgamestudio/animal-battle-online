@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://gptgamestudio.github.io/animal-battle-online/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://gptgamestudio.github.io/animal-battle-online/assets/feature-graphic.jpg</image:loc>
+      <image:title>Animal Battle Online — Armored Wild Fighters Arena</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://gptgamestudio.github.io/animal-battle-online/assets/fighter-roster.jpg</image:loc>
+      <image:title>Animal Battle Online — 10 Wild Fighters Roster</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://gptgamestudio.github.io/animal-battle-online/privacy-policy.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+</urlset>

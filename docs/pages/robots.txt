@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gptgamestudio.github.io/animal-battle-online/sitemap.xml

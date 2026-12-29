@@ -28,8 +28,8 @@
 | **Local AI Studio File Explorer** | `ANIMAL_BATTLE_ONLINE_TEST.apk` (root directory, gitignored) |
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
-| File Size | ~48 MB |
-| SHA-256 | `da080c785bb5d5096c5b94de6ac923da97ebc95f7317c6ccdeffd78002c7e0f8` |
+| File Size | ~47 MB |
+| SHA-256 | `dda107d1b42c649f2192ad813db4805b8d211d2e56196c9c5ed4ec7e25b4b82c` |
 | Built From | Latest source including **Auto Arena** smart fighter-stage picker (default ON), **Owner Gmail-only** `/appConfig/global` controls & rules (`gptgamestudioph@gmail.com`), live green online player counter (`OnlineNowPill`), clickable `FIGHT ONLINE` button, Play Store key art, sprite portraits, `AuthManager` clean-CI fix, and startup crash fix |
 
 ### Install on Android Device
@@ -58,6 +58,8 @@
 | `firestore.test.js` | Local Firestore emulator rules unit tests |
 | `app-ads.txt` | Authorized digital sellers file for Google AdMob verification |
 | `docs/store/` | Play Store & Google Search character showcase artwork (`feature-graphic.jpg`, `fighter-roster.jpg`) |
+| `docs/pages/` | Static `privacy-policy.html`, Google Search/Image `sitemap.xml`, and `robots.txt` for GitHub Pages |
+| `docs/SECRETS_VARIABLES_AND_POLICY.md` | Exact GitHub Secrets/Variables checklist, AdMob policy, security rules summary, and admin-only access guide |
 | `.github/workflows/` | Automated CI, GitHub Pages auto-build portal, release, and manual Firebase deploy templates |
 
 ---

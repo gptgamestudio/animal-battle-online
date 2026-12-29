@@ -143,6 +143,9 @@ jobs:
           if [ -f app-ads.txt ]; then
             cp app-ads.txt _site/app-ads.txt
           fi
+          if [ -f docs/pages/privacy-policy.html ]; then
+            cp docs/pages/privacy-policy.html _site/privacy-policy.html
+          fi
 
           mkdir -p _site/assets
           if [ -f docs/store/feature-graphic.jpg ]; then
@@ -175,6 +178,12 @@ jobs:
                 <image:loc>${BASE_URL}/assets/fighter-roster.jpg</image:loc>
                 <image:title>Animal Battle Online — 10 Wild Fighters Roster</image:title>
               </image:image>
+            </url>
+            <url>
+              <loc>${BASE_URL}/privacy-policy.html</loc>
+              <lastmod>${BUILD_DATE}</lastmod>
+              <changefreq>monthly</changefreq>
+              <priority>0.6</priority>
             </url>
           </urlset>
           EOF
@@ -254,6 +263,7 @@ jobs:
                 <a class="btn secondary" href="./build-info.json">build-info.json</a>
                 <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
                 <a class="btn secondary" href="./app-ads.txt">app-ads.txt</a>
+                <a class="btn secondary" href="./privacy-policy.html">Privacy Policy</a>
                 <img class="roster" src="./assets/fighter-roster.jpg" alt="Animal Battle Online Fighter Roster Lineup" />
                 <p class="note">Debug build only (test AdMob IDs, not signed for Play Store). Automated tests passed before packaging.</p>
               </div>

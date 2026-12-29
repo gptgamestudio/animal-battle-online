@@ -26,6 +26,7 @@ jobs:
     env:
       EXPECTED_PROJECT_ID: gen-lang-client-0431487205
       EXPECTED_DATABASE_ID: ai-studio-android-animalba-e59b50fb-cbd6-46f4-b271-21c7a7ee0462
+      CONFIRM_DATABASE_ID: ${{ inputs.confirm_database_id }}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
     steps:
       - name: Checkout repository
@@ -34,7 +35,7 @@ jobs:
       - name: Verify explicit owner confirmation and secret
         shell: bash
         run: |
-          if [ "${{ inputs.confirm_database_id }}" != "$EXPECTED_DATABASE_ID" ]; then
+          if [ "$CONFIRM_DATABASE_ID" != "$EXPECTED_DATABASE_ID" ]; then
             echo "::error::Confirmation mismatch. Refusing to deploy."
             exit 1
           fi
