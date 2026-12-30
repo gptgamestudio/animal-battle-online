@@ -30,7 +30,7 @@
 | Build Type | Debug APK (Google official **test** AdMob ad unit IDs) |
 | Package Name | `com.aistudio.animalbattle.kxmpzq` |
 | File Size | ~47 MB |
-| SHA-256 | `6cc6763088c84cd23ae84e1df35c6dc2b0ae2145a8ce7aa64ea503d4c23d58e8` |
+| SHA-256 | `8fcbbbcaa5605d24a26fefbb33fc4c8eee659b169e6b729060d4c01edf97336d` |
 | Built From | Latest source including all 10 clickable vertical animal fighters on Main Screen, **Loser-only interstitial → 5-4-3-2-1 Challenger Countdown → Auto AI Fighter**, upgraded auto-landscape arcade arena & Pause/Move Guide, **Auto Arena** default ON, **Owner Gmail-only** `/appConfig/global`, live green online player counter, and GitHub Releases APK publishing |
 
 ### Install on Android Device

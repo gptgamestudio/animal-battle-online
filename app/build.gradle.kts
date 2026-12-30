@@ -12,14 +12,14 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
-  // Owner-authorized AdMob identifiers (verified 2026-12-18).
+  // Owner-authorized AdMob identifiers (verified 2026-12-30 from AdMob console screenshots).
   // Actual App ID is configured in AndroidManifest.xml.
   // Debug/test builds strictly request Google's official test ad units (never live ads).
   // Release builds use the owner-authorized production ad units unless overridden via property/env.
   val verifiedPublisherId = "pub-9786472984542330"
-  val verifiedAppId = "ca-app-pub-9786472984542330~9189990963"
-  val verifiedBannerUnitId = "ca-app-pub-9786472984542330/3207549893"
-  val verifiedInterstitialUnitId = "ca-app-pub-9786472984542330/5474620589"
+  val verifiedAppId = "ca-app-pub-9786472984542330~4942492290"
+  val verifiedBannerUnitId = "ca-app-pub-9786472984542330/5708779058"
+  val verifiedInterstitialUnitId = "ca-app-pub-9786472984542330/1881214687"
 
   val officialTestAppId = "ca-app-pub-3940256099942544~3347511713"
   val officialTestBannerUnitId = "ca-app-pub-3940256099942544/9214589741"

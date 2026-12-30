@@ -13,9 +13,9 @@
 | Environment: `release` | `RELEASE_KEYSTORE_BASE64` | Base64 of your upload keystore (`my-upload-key.jks`) |
 | Environment: `release` | `STORE_PASSWORD` | Keystore password for `my-upload-key.jks` |
 | Environment: `release` | `KEY_PASSWORD` | Key password for alias `upload` |
-| Environment: `release` *(optional override)* | `ADMOB_APP_ID` | Production AdMob App ID (defaults to `ca-app-pub-9786472984542330~9189990963` in `app/build.gradle.kts`) |
-| Environment: `release` *(optional override)* | `ADMOB_BANNER_AD_UNIT_ID` | Production Banner Unit ID (defaults to `.../3207549893`) |
-| Environment: `release` *(optional override)* | `ADMOB_INTERSTITIAL_AD_UNIT_ID` | Production Interstitial Unit ID (defaults to `.../5474620589`) |
+| Environment: `release` *(optional override)* | `ADMOB_APP_ID` | Production AdMob App ID (defaults to `ca-app-pub-9786472984542330~4942492290` in `app/build.gradle.kts`) |
+| Environment: `release` *(optional override)* | `ADMOB_BANNER_AD_UNIT_ID` | Production Banner Unit ID (defaults to `ca-app-pub-9786472984542330/5708779058`) |
+| Environment: `release` *(optional override)* | `ADMOB_INTERSTITIAL_AD_UNIT_ID` | Production Interstitial Unit ID (defaults to `ca-app-pub-9786472984542330/1881214687`) |
 | Environment: `firebase-production` | `FIREBASE_SERVICE_ACCOUNT_JSON` | Private key JSON from Firebase Console → Service accounts (required for manual rules/functions deploy workflows) |
 
 ---
