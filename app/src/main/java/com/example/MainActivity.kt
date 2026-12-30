@@ -97,6 +97,7 @@ const val ROUTE_HUB = "hub"
 const val ROUTE_FIGHTERS = "fighters"
 const val ROUTE_LOBBY = "lobby"
 const val ROUTE_WINNER_QUEUE = "winner_queue"
+const val ROUTE_LOSER_COUNTDOWN = "loser_countdown"
 const val ROUTE_RANKS = "ranks"
 const val ROUTE_BATTLE = "battle"
 
@@ -321,19 +322,21 @@ private fun AnimalBattleAppShell(
         }
     }
 
-    // Automatically return confirmed Public Match Loser (or Draw/Dispute) back to Main Dashboard in Portrait
+    // Automatically route confirmed Public Match Loser (or Draw/Dispute) back to Portrait;
+    // confirmed losers watch the loser-only interstitial (if eligible) then enter the 5-4-3-2-1
+    // "Wait for Another Challenger" countdown which auto-launches an AI fighter if none joins.
     LaunchedEffect(loserReturnHomeEvent) {
         val msg = loserReturnHomeEvent ?: return@LaunchedEffect
         battleViewModel.stopBattle()
         adMobManager.setActiveGameplay(false)
-        navController.navigate(ROUTE_HUB) {
-            popUpTo(ROUTE_HUB) { inclusive = false }
-            launchSingleTop = true
-        }
-        snackbarHostState.showSnackbar(msg)
-        gameViewModel.consumeLoserReturnHomeEvent()
         val pendingAd = gameViewModel.consumePendingLoserInterstitial()
         if (pendingAd != null) {
+            navController.navigate(ROUTE_HUB) {
+                popUpTo(ROUTE_HUB) { inclusive = false }
+                launchSingleTop = true
+            }
+            snackbarHostState.showSnackbar(msg)
+            gameViewModel.consumeLoserReturnHomeEvent()
             adMobManager.maybeShowLoserInterstitial(
                 activity = context.findActivity(),
                 outcome = MatchAdOutcome(
@@ -344,7 +347,18 @@ private fun AnimalBattleAppShell(
                     isDrawOrDispute = false,
                     isInActiveGameplay = false
                 )
-            )
+            ) {
+                navController.navigate(ROUTE_LOSER_COUNTDOWN) {
+                    launchSingleTop = true
+                }
+            }
+        } else {
+            navController.navigate(ROUTE_HUB) {
+                popUpTo(ROUTE_HUB) { inclusive = false }
+                launchSingleTop = true
+            }
+            snackbarHostState.showSnackbar(msg)
+            gameViewModel.consumeLoserReturnHomeEvent()
         }
     }
 
@@ -609,6 +623,13 @@ private fun AnimalBattleAppShell(
                                             launchSingleTop = true
                                         }
                                     },
+                                    onSelectFighter = gameViewModel::selectFighter,
+                                    onInspectLockedFighter = { animalId ->
+                                        gameViewModel.setInspectedAnimal(animalId)
+                                        navController.navigate(ROUTE_FIGHTERS) {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onRespondInvite = { invite, accept ->
                                         gameViewModel.respondToInvite(invite, accept)
                                     }
@@ -676,6 +697,23 @@ private fun AnimalBattleAppShell(
                                     waitingMatch = waitingMatch,
                                     onCancelAndReturnHub = {
                                         gameViewModel.cancelWaitingMatch()
+                                        navController.navigate(ROUTE_HUB) {
+                                            popUpTo(ROUTE_HUB) { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                )
+                            }
+
+                            composable(ROUTE_LOSER_COUNTDOWN) {
+                                val playerAnimal = AnimalId.fromWire(profile.selectedAnimal)
+                                com.example.ui.LoserChallengerCountdownScreen(
+                                    playerAnimal = playerAnimal,
+                                    onlinePlayersCount = liveOnlineCount,
+                                    onAutoLaunchAiChallenger = {
+                                        launchOfflineBattle(GameMode.VS_AI)
+                                    },
+                                    onCancelAndReturnHome = {
                                         navController.navigate(ROUTE_HUB) {
                                             popUpTo(ROUTE_HUB) { inclusive = false }
                                             launchSingleTop = true
@@ -784,12 +822,12 @@ private fun AnimalBattleAppShell(
                                         battleViewModel.stopBattle()
                                         adMobManager.setActiveGameplay(false)
                                         gameViewModel.clearActiveOnlineMatch()
-                                        navController.navigate(ROUTE_HUB) {
-                                            popUpTo(ROUTE_HUB) { inclusive = false }
-                                            launchSingleTop = true
-                                        }
                                         val pendingAd = gameViewModel.consumePendingLoserInterstitial()
                                         if (pendingAd != null) {
+                                            navController.navigate(ROUTE_HUB) {
+                                                popUpTo(ROUTE_HUB) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
                                             adMobManager.maybeShowLoserInterstitial(
                                                 activity = context.findActivity(),
                                                 outcome = MatchAdOutcome(
@@ -800,7 +838,16 @@ private fun AnimalBattleAppShell(
                                                     isDrawOrDispute = false,
                                                     isInActiveGameplay = false
                                                 )
-                                            )
+                                            ) {
+                                                navController.navigate(ROUTE_LOSER_COUNTDOWN) {
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        } else {
+                                            navController.navigate(ROUTE_HUB) {
+                                                popUpTo(ROUTE_HUB) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
                                         }
                                     }
                                 )

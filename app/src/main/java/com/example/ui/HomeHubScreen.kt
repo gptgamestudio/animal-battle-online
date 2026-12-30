@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
@@ -89,7 +91,9 @@ fun HomeHubScreen(
     onRespondInvite: (ChallengeInvite, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     moderationStatus: ModerationStatus = ModerationStatus(),
-    onlinePlayersCount: Int? = null
+    onlinePlayersCount: Int? = null,
+    onSelectFighter: (AnimalId) -> Unit = {},
+    onInspectLockedFighter: (AnimalId) -> Unit = { onOpenRoster() }
 ) {
     val activeAnimal = AnimalId.fromWire(profile.selectedAnimal)
     val spec = AnimalCatalog.byId(activeAnimal)
@@ -572,6 +576,239 @@ fun HomeHubScreen(
                     testTag = "mode_training",
                     onClick = { onStartMode(GameMode.TRAINING) }
                 )
+            }
+
+            // All 10 Selectable Animal Fighters — Vertical Movable Up & Down, Directly Clickable
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .testTag("home_fighter_section_header"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "SELECT ANIMAL FIGHTER (10)",
+                            style = if (isNarrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            color = SolarGold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Scroll up/down & tap any animal to equip or unlock",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenRoster,
+                        border = BorderStroke(1.dp, ArcadeAmber.copy(alpha = 0.7f)),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("home_open_full_roster_button")
+                    ) {
+                        Text("UPGRADE", maxLines = 1, color = ArcadeAmber)
+                    }
+                }
+            }
+
+            items(
+                items = AnimalCatalog.all,
+                key = { it.id.name }
+            ) { fighterSpec ->
+                val isSelected = fighterSpec.id == activeAnimal
+                val isUnlocked = profile.hasUnlocked(fighterSpec.id)
+                val fighterStats = profile.computedStatsFor(fighterSpec.id)
+                HomeFighterRowCard(
+                    spec = fighterSpec,
+                    maxHp = fighterStats.maxHp,
+                    attack = fighterStats.attack,
+                    speed = fighterStats.speed,
+                    isSelected = isSelected,
+                    isUnlocked = isUnlocked,
+                    isNarrow = isNarrow,
+                    onClick = {
+                        if (isUnlocked) {
+                            onSelectFighter(fighterSpec.id)
+                        } else {
+                            onInspectLockedFighter(fighterSpec.id)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeFighterRowCard(
+    spec: com.example.model.AnimalSpec,
+    maxHp: Int,
+    attack: Int,
+    speed: Int,
+    isSelected: Boolean,
+    isUnlocked: Boolean,
+    isNarrow: Boolean,
+    onClick: () -> Unit
+) {
+    val accent = Color(spec.accentColorHex)
+    val hasSprite = AnimalSpriteCache.supportsSprites(spec.id)
+    val borderColor = when {
+        isSelected -> EmeraldOnline
+        isUnlocked -> accent.copy(alpha = 0.65f)
+        else -> SteelBorder
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) Color(0xFF132620) else CharcoalPanel
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .border(if (isSelected) 2.dp else 1.2.dp, borderColor, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_fighter_card_${spec.id.name}")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(accent.copy(alpha = if (isSelected) 0.22f else 0.12f), Color.Transparent)
+                    )
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .align(Alignment.CenterStart)
+                    .background(
+                        Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0.0f to (if (isSelected) EmeraldOnline else accent),
+                                0.018f to (if (isSelected) EmeraldOnline else accent),
+                                0.0181f to Color.Transparent,
+                                1.0f to Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(if (isNarrow) 52.dp else 60.dp)
+                        .clip(CircleShape)
+                        .background(ObsidianArena)
+                        .border(2.dp, if (isSelected) EmeraldOnline else accent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (hasSprite) {
+                        Image(
+                            painter = painterResource(
+                                id = AnimalSpriteCache.resolveDrawableRes(spec.id, SpriteAnimKey.PORTRAIT)
+                            ),
+                            contentDescription = "${spec.id.displayName} fighter portrait",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
+                        )
+                    } else {
+                        AnimalPortraitCanvas(
+                            animalId = spec.id,
+                            facingRight = true,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = spec.id.displayName.uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${spec.archetype} • HP $maxHp • ATK $attack • SPD $speed",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "SUPER: ${spec.specialName}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = when {
+                        isSelected -> EmeraldOnline.copy(alpha = 0.22f)
+                        isUnlocked -> ArcadeAmber.copy(alpha = 0.18f)
+                        else -> SteelSurface
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        when {
+                            isSelected -> EmeraldOnline
+                            isUnlocked -> ArcadeAmber
+                            else -> SteelBorder
+                        }
+                    ),
+                    modifier = Modifier.testTag("home_fighter_status_${spec.id.name}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isSelected -> Icons.Default.CheckCircle
+                                isUnlocked -> Icons.Default.SportsMma
+                                else -> Icons.Default.Lock
+                            },
+                            contentDescription = null,
+                            tint = when {
+                                isSelected -> EmeraldOnline
+                                isUnlocked -> SolarGold
+                                else -> ArcadeAmber
+                            },
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = when {
+                                isSelected -> "ACTIVE"
+                                isUnlocked -> "PICK"
+                                else -> "${spec.unlockCost}"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                isSelected -> EmeraldOnline
+                                isUnlocked -> SolarGold
+                                else -> ArcadeAmber
+                            },
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }

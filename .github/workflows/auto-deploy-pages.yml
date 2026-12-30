@@ -258,7 +258,8 @@ jobs:
                   <div><strong>Size:</strong> ${APK_SIZE}</div>
                   <div><strong>SHA-256:</strong> <code>${APK_SHA}</code></div>
                 </div>
-                <a class="btn" href="./${APK_NAME}" download>Download Debug APK</a>
+                <a class="btn" href="./${APK_NAME}" download>Download Debug APK (Pages)</a>
+                <a class="btn secondary" href="https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest-debug">Download APK (GitHub Releases)</a>
                 <a class="btn secondary" href="./${APK_NAME}.sha256">SHA-256</a>
                 <a class="btn secondary" href="./build-info.json">build-info.json</a>
                 <a class="btn secondary" href="./sitemap.xml">sitemap.xml</a>
@@ -307,3 +308,34 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  publish-latest-apk-release:
+    name: Publish Latest Debug APK to GitHub Releases
+    runs-on: ubuntu-latest
+    needs: build-pages
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged build bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: animal-battle-online-pages-bundle
+          path: _site
+
+      - name: Publish rolling latest-debug APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-debug
+          name: "Animal Battle Online — Latest Debug APK"
+          body: |
+            Automated debug/test APK built from `main` (commit `${{ github.sha }}`).
+            - Uses Google official **test** AdMob IDs (not for Play Store upload).
+            - Verify integrity with `animal-battle-online-debug.apk.sha256`.
+            - Signed Play Store release builds are published separately by `release.yml`.
+          make_latest: "false"
+          prerelease: true
+          files: |
+            _site/animal-battle-online-debug.apk
+            _site/animal-battle-online-debug.apk.sha256
+            _site/build-info.json
+
