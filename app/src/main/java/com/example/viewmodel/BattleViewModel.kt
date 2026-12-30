@@ -913,7 +913,7 @@ class BattleViewModel(
             moveUp = cy < -0.45f
         )
         // UP, UP+FORWARD, and UP+BACK trigger jump cleanly without firing accidental attacks
-        if (cy < -0.62f && joystickUpArmed) {
+        if (cy < -0.54f && joystickUpArmed) {
             joystickUpArmed = false
             pendingJump = true
         } else if (cy > -0.38f) {

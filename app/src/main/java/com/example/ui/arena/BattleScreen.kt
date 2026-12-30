@@ -130,10 +130,10 @@ fun computeArenaViewportMetrics(
     val safeTopHud = topHudHeightPx.coerceIn(0f, groundY * 0.45f)
     val playableBand = (groundY - safeTopHud).coerceAtLeast(safeH * 0.35f)
     val maxScaleForFloorMargin = ((safeH - groundY - 4f) / 24f).coerceAtLeast(0.45f)
-    val standingTargetPx = playableBand * 0.56f
-    val scale = min(standingTargetPx / 132f, maxScaleForFloorMargin).coerceIn(0.45f, 1.85f)
+    val standingTargetPx = playableBand * 0.65f
+    val scale = min(standingTargetPx / 132f, maxScaleForFloorMargin).coerceIn(0.48f, 2.05f)
     val availableJumpHeadroom = (playableBand - (132f * scale) - 8f).coerceAtLeast(18f)
-    val jumpLiftScale = min(scale * 0.72f, availableJumpHeadroom / 145f).coerceAtLeast(0.15f)
+    val jumpLiftScale = min(scale * 0.74f, availableJumpHeadroom / 140f).coerceAtLeast(0.18f)
     val horizontalMarginPx = (64f * scale).coerceAtMost(safeW * 0.11f)
     return ArenaViewportMetrics(
         groundY = groundY,
@@ -182,9 +182,33 @@ fun BattleScreen(
         battle.phase == BattlePhase.COUNTDOWN
 
     var topHudHeightPx by remember { mutableIntStateOf(0) }
+    var arenaWidthPx by remember { mutableIntStateOf(1) }
+    var arenaHeightPx by remember { mutableIntStateOf(1) }
     val spriteCache = rememberAnimalSpriteCache()
     val effectsQuality = rememberArenaEffectsQuality()
     val canvasScratch = rememberArenaCanvasScratch()
+
+    val targetCamera = computeArcadeCamera(
+        battle = battle,
+        arenaWidthPx = arenaWidthPx.toFloat(),
+        arenaHeightPx = arenaHeightPx.toFloat(),
+        isPreFight = isPreFight
+    )
+    val smoothCamZoom by animateFloatAsState(
+        targetValue = targetCamera.zoom,
+        animationSpec = tween(durationMillis = 120, easing = LinearOutSlowInEasing),
+        label = "camera_zoom"
+    )
+    val smoothCamPanX by animateFloatAsState(
+        targetValue = targetCamera.panXPx,
+        animationSpec = tween(durationMillis = 110, easing = LinearOutSlowInEasing),
+        label = "camera_pan_x"
+    )
+    val smoothCamPanY by animateFloatAsState(
+        targetValue = targetCamera.panYPx,
+        animationSpec = tween(durationMillis = 110, easing = LinearOutSlowInEasing),
+        label = "camera_pan_y"
+    )
 
     // F3 & F4 fix: smooth monotonic entrance glide using phaseTimerSec (replays on rematch/rounds 2-3)
     val targetEntranceFrac = computePreFightEntranceFraction(
@@ -219,18 +243,24 @@ fun BattleScreen(
                     .clipToBounds()
                     .testTag("battle_arena_viewport")
             ) {
-                // F2 fix: overscan scale + translation in graphicsLayer prevents dark shake seams & re-layout
+                // Dynamic arcade camera + damped screen shake inside graphicsLayer (zero black seams)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .onSizeChanged {
+                            arenaWidthPx = it.width.coerceAtLeast(1)
+                            arenaHeightPx = it.height.coerceAtLeast(1)
+                        }
                         .graphicsLayer {
                             val extraX = (abs(shakeX) * 2.4f) / size.width.coerceAtLeast(1f)
                             val extraY = (abs(shakeY) * 2.4f) / size.height.coerceAtLeast(1f)
-                            val overscan = 1f + maxOf(extraX, extraY)
-                            scaleX = overscan
-                            scaleY = overscan
-                            translationX = shakeX.toFloat()
-                            translationY = shakeY.toFloat()
+                            val effectiveScale = smoothCamZoom + maxOf(extraX, extraY)
+                            val maxTx = (size.width * (effectiveScale - 1f)) * 0.5f
+                            val maxTy = (size.height * (effectiveScale - 1f)) * 0.5f
+                            scaleX = effectiveScale
+                            scaleY = effectiveScale
+                            translationX = (smoothCamPanX + shakeX.toFloat()).coerceIn(-maxTx, maxTx)
+                            translationY = (smoothCamPanY + shakeY.toFloat()).coerceIn(-maxTy, maxTy)
                         }
                         .clipToBounds()
                 ) {
@@ -1062,10 +1092,10 @@ private fun ArcadeControlsDeck(
     BoxWithConstraints(modifier = modifier) {
         val compact = maxWidth < 380.dp
         val joystickSize = when {
-            compact -> 84.dp
-            shortLandscape -> 96.dp
-            maxWidth >= 420.dp -> 118.dp
-            else -> 104.dp
+            compact -> 88.dp
+            shortLandscape -> 104.dp
+            maxWidth >= 420.dp -> 122.dp
+            else -> 108.dp
         }
         val actionButtonSize = when {
             compact -> 48.dp
@@ -1157,8 +1187,14 @@ private fun VirtualMovementJoystick(
                         val delta = pos - center
                         val dist = hypot(delta.x, delta.y).coerceAtLeast(0.001f)
                         val clampedDist = dist.coerceAtMost(radius)
-                        val nx = (delta.x / dist) * (clampedDist / radius)
-                        val ny = (delta.y / dist) * (clampedDist / radius)
+                        val rawMag = clampedDist / radius
+                        if (rawMag < 0.06f) {
+                            localOffset = Offset.Zero
+                            onVectorChanged(0f, 0f)
+                            return
+                        }
+                        val nx = (delta.x / dist) * rawMag
+                        val ny = (delta.y / dist) * rawMag
                         localOffset = Offset(nx, ny)
                         onVectorChanged(nx, ny)
                     }
