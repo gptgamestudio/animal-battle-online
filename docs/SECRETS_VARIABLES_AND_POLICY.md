@@ -10,6 +10,7 @@
 | Scope | Secret Name | Source / Purpose |
 | --- | --- | --- |
 | Repository Secret | `GOOGLE_SERVICES_JSON_BASE64` | Base64 of updated `app/google-services.json` (contains both debug + release SHA-1 for `com.aistudio.animalbattle.kxmpzq`) |
+| Repository Secret *(recommended for CI Google Sign-In)* | `DEBUG_KEYSTORE_BASE64` | Base64 of the registered AI Studio `debug.keystore` (`SHA-1: 06:0A:90:71:...`) so GitHub Pages/Releases debug APKs can pass Google Sign-In |
 | Environment: `release` | `RELEASE_KEYSTORE_BASE64` | Base64 of your upload keystore (`my-upload-key.jks`) |
 | Environment: `release` | `STORE_PASSWORD` | Keystore password for `my-upload-key.jks` |
 | Environment: `release` | `KEY_PASSWORD` | Key password for alias `upload` |

@@ -140,13 +140,37 @@ fun onGoogleSignInClicked(
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val detail = e.message.orEmpty()
+            if (isAuthConfigurationError(detail)) {
+                onAuthError(formatAuthError(e))
+            } else {
+                onAuthCancelled()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            onAuthError(formatAuthError(e))
         }
+    }
+}
+
+private fun isAuthConfigurationError(message: String): Boolean {
+    val normalized = message.lowercase()
+    return normalized.contains("developer console") ||
+        normalized.contains("28444") ||
+        normalized.contains("reauth failed") ||
+        normalized.contains("not configured") ||
+        normalized.contains("sha-1") ||
+        normalized.contains("api exception: 10")
+}
+
+private fun formatAuthError(e: Exception): String {
+    val raw = e.localizedMessage ?: e.message ?: "Sign in failed"
+    return if (isAuthConfigurationError(raw)) {
+        "Google Sign-In config error (SHA-1 fingerprint mismatch). Install the registered debug/release APK or add DEBUG_KEYSTORE_BASE64 in GitHub Actions."
+    } else {
+        raw
     }
 }
 

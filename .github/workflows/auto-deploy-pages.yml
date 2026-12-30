@@ -36,6 +36,8 @@ jobs:
     env:
       # Optional: leave unset to keep Firebase client config out of public debug builds.
       GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      # Optional: base64 of the registered debug.keystore (SHA-1 in Firebase) so Google Sign-In works on CI debug APKs.
+      DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -96,10 +98,15 @@ jobs:
         run: |
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
 
-      - name: Ensure ephemeral debug keystore exists for CI build
+      - name: Decode registered debug keystore or create ephemeral fallback
         shell: bash
         run: |
-          if [ ! -f debug.keystore ]; then
+          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+            echo "CREATED_EPHEMERAL_DEBUG_KEYSTORE=1" >> "$GITHUB_ENV"
+            echo "Using registered DEBUG_KEYSTORE_BASE64 for debug APK signing."
+          elif [ ! -f debug.keystore ]; then
+            echo "::warning::DEBUG_KEYSTORE_BASE64 is not set. Using an ephemeral keystore — Google Sign-In will fail until its SHA-1 or DEBUG_KEYSTORE_BASE64 is configured."
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
